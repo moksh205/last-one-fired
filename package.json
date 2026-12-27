@@ -1,0 +1,27 @@
+{
+  "name": "last-one-fired",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
+    "peerjs": "^1.5.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "description": "A floppy office party game with six modes and online rooms."
+}

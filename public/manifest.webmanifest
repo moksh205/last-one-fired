@@ -1,0 +1,15 @@
+{
+  "name": "Last One Fired",
+  "short_name": "Last One Fired",
+  "description": "A floppy office party game for you and seven friends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1f9bff",
+  "theme_color": "#1f9bff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

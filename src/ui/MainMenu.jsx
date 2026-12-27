@@ -1,0 +1,28 @@
+import { useUi } from '../game/core/store.js';
+import { TITLES, progress } from '../game/core/save.js';
+import { daily, didDaily } from '../game/match.js';
+import { play, openShop, openJoin, click } from '../game/index.js';
+import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
+
+export default function MainMenu() {
+  const save = useUi(s => s.save), p = progress(save.xp), done = didDaily();
+  return (
+    <div className="scr" id="menu">
+      <div>
+        <div className="logo"><h1>LAST ONE<b>FIRED</b></h1></div>
+        <div className="card badge"><div className="r"><span className="d">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span></div>
+        <div className={'card day' + (done ? ' ok' : '')}><span>{daily().text}</span><small>{done ? (save.streak > 1 ? `Done. ${save.streak} days in a row!` : 'Done. New one tomorrow.') : '+50 coins'}</small></div>
+        <span className="sp" />
+        <button className="b grn" id="characters" onClick={openShop}>Characters</button>
+      </div>
+      <div>
+        <div className="tops"><span className="coin pill">{save.coins}</span><FullButton /><SoundButton /></div>
+        <span className="sp" />
+        <ModeCard kind={save.kind} place={save.place} />
+        <button className="b pink" id="friends" onClick={() => { click(); openJoin(); }}>Play with friends</button>
+        <button className="b yel huge" id="play" onClick={play}>PLAY</button>
+      </div>
+      <span className="ver">Version 5</span>
+    </div>
+  );
+}

@@ -1,0 +1,20 @@
+// The modes you can pick, and the rules behind each one.
+//   jump: the big button jumps instead of hitting. stress: hits build up stress.
+//   survive: the last one standing wins.
+import { brawl } from './brawl.js';
+import { race } from './race.js';
+import { says } from './says.js';
+import { floor } from './floor.js';
+import { ball } from './football.js';
+
+export const RULES = { brawl, race, says, floor, ball };
+export const MODES = {
+  brawl: { name: 'Last One Fired', text: 'Knock everyone off the building.', color: 'red', icon: 'fist' },
+  race: { name: 'Rush Hour', text: 'Race over the obstacles and clock out first.', color: 'blue', icon: 'flag' },
+  says: { name: 'Boss Says', text: 'Stand on the right color before the floor drops.', color: 'pink', icon: 'speaker' },
+  floor: { name: 'Shaky Floor', text: 'Tiles fall after you step on them. Keep moving.', color: 'orange', icon: 'tiles' },
+  ball: { name: 'Office Football', text: 'Two teams, one giant ball. Three goals win.', color: 'green', icon: 'ball' },
+  cup: { name: 'Full Shift', text: 'Three rounds. The slowest get fired after each one.', color: 'purple', icon: 'cup' }
+};
+export const KINDS_OF_PLAY = Object.keys(MODES);
+export const safeKind = k => (Object.hasOwn(MODES, k) ? k : 'brawl');

@@ -1,0 +1,12 @@
+import { createRoot } from 'react-dom/client';
+import '@fontsource/lilita-one/latin-400.css';
+import '@fontsource/nunito/latin-800.css';
+import './styles/base.css';
+import './styles/screens.css';
+import './styles/hud.css';
+import App from './App.jsx';
+
+document.fonts?.load('40px "Lilita One"'); // the signs on the race course need it too
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+createRoot(document.getElementById('root')).render(<App />);
