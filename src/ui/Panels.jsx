@@ -21,6 +21,7 @@ export function Results() {
         <div className="half">
           <div className="pts">{end.lines.map(([a, b]) => <div key={a}><span>{a}</span><b>{b}</b></div>)}<div className="cn"><span>Coins</span><b>+{end.coins}</b></div></div>
           {end.daily && <div id="daily">Daily challenge done! +50 coins</div>}
+          {end.missions > 0 && <div id="daily">Mission done! +{end.missions} coins</div>}
           {guest ? <p>Waiting for the host to start the next round…</p> : <button className="b yel huge" id="again" onClick={play}>{end.role ? 'Next round' : 'Play again'}</button>}
           <button className="b" id="home" onClick={goHome}>{end.role === 'host' ? 'Back to the room' : guest ? 'Leave room' : 'Main menu'}</button>
         </div>

@@ -1,5 +1,5 @@
 // Everything on the screen while you play.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { bind, useUi } from '../game/core/store.js';
 import { press, stickHandlers, resetInput } from '../game/core/input.js';
 import { RULES } from '../game/modes/index.js';
@@ -51,11 +51,21 @@ function Thumbs() {
     <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...hold('a')}>{primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
   </>;
 }
+function Emotes() {
+  const [open, setOpen] = useState(false);
+  const pick = key => e => { e.preventDefault(); press(key, true); press(key, false); setOpen(false); };
+  return (
+    <div id="emotes">
+      <button className="b" id="emote" aria-expanded={open} onPointerDown={e => { e.preventDefault(); setOpen(!open); }}>Emote</button>
+      {open && <div>{['Wave', 'Dance', 'Laugh'].map((name, i) => <button key={name} className="b yel" onPointerDown={pick('e' + (i + 1))}>{name}<small>{i + 1}</small></button>)}</div>}
+    </div>
+  );
+}
 export default function Hud() {
   const { spec, online } = useUi(s => s.hud), tip = useUi(s => s.tip);
   return (
     <div id="hud" className={spec ? 'gone' : ''}>
-      <Thumbs /><Count /><Middle />
+      <Thumbs /><Count /><Middle /><Emotes />
       <button className="b" id="pause" onClick={pause}>{online ? 'Menu' : 'Pause'}</button>
       <Feed />
       <div id="tip" className={tip ? 'on' : ''}>{tip && RULES[tip]?.tip.map((t, i) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}</div>

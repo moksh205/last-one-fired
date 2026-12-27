@@ -8,7 +8,7 @@ let state = {
   save: null, // copy of the saved progress
   hud: { kind: 'brawl', left: 8, faces: [], weapon: 'Fists', ammo: 'no weapon', spec: '', primary: 'hit', stress: true, online: false },
   info: null, // numbers that change during a round: rank, timer, score, color call
-  big: null, where: null, feed: [], tip: '',
+  sheet: '', fps: 0, big: null, where: null, feed: [], tip: '',
   room: { role: '', code: '', list: [], you: 0, place: 'auto', kind: 'brawl', bots: true, busy: false },
   end: null, ask: null, board: null
 };

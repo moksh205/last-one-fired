@@ -48,7 +48,7 @@ export function watch(dt, now) {
 function buttons(dt, now) {
   const rule = RULES[G.kind], me = S.me; let i = G.auto && !me.empty ? rule.think(me, dt) : input(); if (G.auto && rule.jump) i = { ...i, hit: i.jump };
   const hit = !!i.hit, dive = !!i.dive;
-  if (now - W.sent >= 30 || hit !== W.was.hit || dive !== W.was.dive) { W.sent = now; W.was = { hit, dive }; NET.guest.data(packKeys(++NET.n, i)); }
+  if (now - W.sent >= 30 || hit !== W.was.hit || dive !== W.was.dive || i.emote !== W.was.emote) { W.sent = now; W.was = { hit, dive, emote: i.emote }; NET.guest.data(packKeys(++NET.n, i)); }
   W.log.push({ n: NET.n, dt, x: clamp(i.x, -1, 1), z: clamp(i.z, -1, 1), hit }); if (W.log.length > 60) W.log.shift();
 }
 const ghost = Object.create(Fighter.prototype);

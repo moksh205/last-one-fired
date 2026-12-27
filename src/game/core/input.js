@@ -20,7 +20,9 @@ export function resetInput() {
 import { RULES } from '../modes/index.js';
 export function input() {
   const jump = RULES[G.kind].jump, x = stick.x + (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0), z = stick.y + (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
-  return jump ? { x, z, hit: act('a', 'Space', 'KeyK'), dive: act('b', 'mouse', 'KeyJ', 'KeyF', 'Enter', 'ShiftLeft') } : { x, z, hit: act('a', 'mouse', 'KeyJ', 'KeyF', 'Enter'), dive: act('b', 'right', 'Space', 'KeyK') };
+  const emote = act('Digit1', 'e1') ? 1 : act('Digit2', 'e2') ? 2 : act('Digit3', 'e3') ? 3 : 0;
+  const keysNow = jump ? { x, z, hit: act('a', 'Space', 'KeyK'), dive: act('b', 'mouse', 'KeyJ', 'KeyF', 'Enter', 'ShiftLeft') } : { x, z, hit: act('a', 'mouse', 'KeyJ', 'KeyF', 'Enter'), dive: act('b', 'right', 'Space', 'KeyK') };
+  return { ...keysNow, emote };
 }
 
 export function listen({ pause, sound }) {

@@ -16,7 +16,7 @@ function draw(key) {
     camera = new THREE.PerspectiveCamera(30, 1, .1, 20); camera.position.set(.5, 1.95, 5); camera.lookAt(0, 1.52, 0);
     target = new THREE.WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
   }
-  const f = new Fighter(scene, lookOf(key, 0)); f.spawn(0, 0, .22); f.draw();
+  const f = new Fighter(scene, lookOf(key, 0)); f.spawn(0, 0, .22); f.awake = true; f.draw();
   const old = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera);
   const px = new Uint8Array(SIZE * SIZE * 4); renderer.readRenderTargetPixels(target, 0, 0, SIZE, SIZE, px); renderer.setRenderTarget(old); renderer.setClearAlpha(alpha);
   f.dispose(); scene.remove(f.chute);

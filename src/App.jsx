@@ -8,11 +8,12 @@ import Characters from './ui/Characters.jsx';
 import { Room } from './ui/Room.jsx';
 import JoinBox from './ui/JoinBox.jsx';
 import NameBox from './ui/NameBox.jsx';
+import { Missions, Settings } from './ui/Sheets.jsx';
 import Hud from './ui/Hud.jsx';
 import { Results, Board, AskAgain, PauseMenu } from './ui/Panels.jsx';
 
 export default function App() {
-  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), naming = useUi(s => s.naming), big = useUi(s => s.big), where = useUi(s => s.where);
+  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), naming = useUi(s => s.naming), sheet = useUi(s => s.sheet), fps = useUi(s => (s.save?.fps ? s.fps : 0)), big = useUi(s => s.big), where = useUi(s => s.where);
   useEffect(() => { boot(canvas.current, labels.current); }, []);
   const style = { width: view.w || '100%', height: view.h || '100%', transform: view.side ? `translateX(${view.h}px) rotate(90deg)` : undefined, '--vw': (view.w || innerWidth) / 100 + 'px' };
   return <>
@@ -25,6 +26,9 @@ export default function App() {
       {['hud', 'ask', 'board', 'end'].includes(screen) && <Hud />}
       {['hud', 'board'].includes(screen) && <>{big && <div id="big" key={'b' + big.id} className={big.cls} aria-live="polite">{big.text}</div>}{where && <div id="where" key={'w' + where.id}>{where.text}</div>}</>}
       {modes && <ModePicker />}
+      {screen === 'menu' && sheet === 'missions' && <Missions />}
+      {screen === 'menu' && sheet === 'settings' && <Settings />}
+      {fps > 0 && <div id="fps">{fps} FPS</div>}
       {screen === 'ask' && <AskAgain />}
       {screen === 'board' && <Board />}
       {screen === 'end' && <Results />}

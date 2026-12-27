@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PLACES, BLOCKS, carParts } from './places.js';
 import { merged, mesh, paint, toy, box, cyl, ball, cone } from './shapes.js';
+import { cityMaterial, floorPattern, railings } from './looks.js';
+import { tier } from '../core/device.js';
 
 export const TW = 14, TH = 10, TS = 2, HX = (TW * TS) / 2, HZ = (TH * TS) / 2;
 export const SOLID = 0, WARN = 1, FALLING = 2, GONE = 3;
@@ -28,6 +30,7 @@ export class World {
     for (let i = 0; i < nor.count; i++) shade.fill(.7 + .3 * Math.max(0, nor.getY(i)) ** .6, i * 3, i * 3 + 3);
     top.setAttribute('color', new THREE.BufferAttribute(shade, 3));
     this.tileMesh = new THREE.InstancedMesh(top, new THREE.MeshLambertMaterial({ vertexColors: true }), TW * TH);
+    this.floorKind = floorPattern(this.tileMesh.material);
     this.tileMesh.receiveShadow = true; this.tileMesh.frustumCulled = false;
     scene.add(this.tileMesh);
     this.tiles = [];
@@ -45,9 +48,8 @@ export class World {
       if (t.j === TH - 1) pane(t.x, HZ, 0, t);
     }
     this.glass = new THREE.InstancedMesh(box(TS - .12, 1.7, .08), new THREE.MeshLambertMaterial({ transparent: true, opacity: .34, depthWrite: false }), this.panes.length);
-    this.frame = new THREE.InstancedMesh(merged([
-      [new THREE.CapsuleGeometry(.13, TS - .1, 2, 7), '#ff5fa2', [0, .9, 0], [0, 0, Math.PI / 2]], [cyl(.11, .11, 1.8, 7), '#ffffff', [-1, 0, 0]], [ball(.19, 8), '#ffc61a', [-1, .96, 0]]
-    ]), toy, this.panes.length);
+    this.rails = railings();
+    this.frame = new THREE.InstancedMesh(this.rails.office, toy, this.panes.length);
     this.glass.frustumCulled = this.frame.frustumCulled = false;
     scene.add(this.glass, this.frame);
 
@@ -85,6 +87,10 @@ export class World {
       s.fog.color.set(T.fog);
       this.sun.color.set(T.sun[0]); this.sun.intensity = T.sun[1];
       this.hemi.color.set(T.hemi[0]); this.hemi.groundColor.set(T.hemi[1]); this.hemi.intensity = T.hemi[2];
+      this.frame.geometry = this.rails[key];
+      this.cityLook.set(T.windows);
+      for (let i = 0; i < this.city.count; i++) this.city.setColorAt(i, C.set(T.city[(i * 7 + 3) % T.city.length]));
+      this.city.instanceColor.needsUpdate = true;
       this.glass.material.color.set(T.glass?.[0] || '#c9f0ff'); this.glass.material.opacity = T.glass?.[1] || .34;
     }
     this.prepare();
@@ -94,6 +100,7 @@ export class World {
   prepare({ panes = true, blocks = true, hard = false, goals = false, tint = null, course = null } = {}) {
     this.course?.dispose();
     Object.assign(this, { course, hard, goals, tint });
+    this.floorKind(tint || !tier ? 0 : this.place.floor); // called colours and the pitch stay plain
     const grid = !course;
     this.tileMesh.visible = this.glass.visible = this.frame.visible = this.tower.visible = grid;
     this.city.position.z = course ? -45 : 0;
@@ -134,8 +141,9 @@ export class World {
     for (let y = 0; y < 14; y++) for (let x = 0; x < 6; x++) parts.push([box(1.3, 1.5, .1), (x * 7 + y * 3) % 5 ? '#3f8cff' : '#ffffff', [-5 + x * 2, -3 - y * 3, 2.02]]);
     this.tower = mesh(parts, paint, false);
 
-    const N = low ? 90 : 150, cols = ['#5ab8ff', '#ff8fb8', '#ffd25e', '#7fe0a0', '#b79bff', '#ff9f6b'];
-    const city = (this.city = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, .1), new THREE.MeshLambertMaterial(), N));
+    const N = !tier ? 50 : low ? 90 : 150, cols = ['#5ab8ff', '#ff8fb8', '#ffd25e', '#7fe0a0', '#b79bff', '#ff9f6b'];
+    this.cityLook = cityMaterial();
+    const city = (this.city = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, .06), this.cityLook.material, N));
     let k = 0, seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     while (k < N) {
@@ -158,7 +166,7 @@ export class World {
     }));
     this.clouds = [];
     for (let i = 0; i < 9; i++) {
-      const m = new THREE.Mesh(merged([[ball(3, 9), '#ffffff'], [ball(2.3, 9), '#ffffff', [3, -.4, .3]], [ball(2, 9), '#ffffff', [-2.8, -.5, 0]], [ball(1.6, 8), '#ffffff', [5, -.9, 0]]]), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fa5b5' }));
+      const m = new THREE.Mesh(merged([[ball(3, 9), '#ffffff'], [ball(2.3, 9), '#ffffff', [3, -.4, .3]], [ball(2, 9), '#ffffff', [-2.8, -.5, 0]], [ball(1.6, 8), '#ffffff', [5, -.9, 0]]]), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#63788c' }));
       m.scale.y = .55; m.position.set(-60 + i * 15, -11 - rnd() * 9, 0); m.userData = { v: .5 + rnd(), z: -34 + rnd() * 48 };
       s.add(m); this.clouds.push(m);
     }

@@ -10,10 +10,11 @@ import { merged, paint, cyl } from './world/shapes.js';
 import { R, pick, clamp, ord, shuffle } from './core/util.js';
 import { emit, snd, boom, big, beat, say, stamp, hud, roster, firedNews, watching, LINES } from './fx.js';
 import { clearLabels } from './labels.js';
-import { attack, land, dive, collide, things, hold, clearThings, hudWeapon } from './weapons.js';
+import { attack, land, dive, emote, collide, things, hold, clearThings, hudWeapon } from './weapons.js';
 import { newBots, dress, colorOf, shortName } from './people/looks.js';
 import { DAILY, dayNo } from './people/characters.js';
 import { RULES, MODES } from './modes/index.js';
+import { track, collect } from './missions.js';
 import { input } from './core/input.js';
 import * as room from './net/room.js';
 
@@ -97,7 +98,7 @@ export function fired(f) {
   if (f === S.me && !NET.role && !G.cup && G.kind === 'brawl' && G.state === 'play' && save.chutes > 0 && !G.saved) { G.saved = true; save.chutes--; store(); stamp(f, 'GOLDEN PARACHUTE!', 'gold'); sfx.coin(); dropBack(f); return; }
   f.place = living().length; const by = f.lastHitT < 6 && f.lastHit !== f ? f.lastHit : null, c = f.centre;
   hold(f, null); f.leave(); f.burnt = false; snd('fired', [f], 1, .4); snd('chute', null, .6); boom('paper', c.x, 1, c.z);
-  if (by) { by.kills++; if (by === S.me) { save.fired = (save.fired || 0) + 1; store(); } if (by === S.me) G.stat.by[f.lastKind] = (G.stat.by[f.lastKind] || 0) + 1; }
+  if (by) { by.kills++; if (by === S.me) { save.fired = (save.fired || 0) + 1; track('fire'); } if (by === S.me) G.stat.by[f.lastKind] = (G.stat.by[f.lastKind] || 0) + 1; }
   stamp(f, 'FIRED!', 'red', c.setY(1)); if (R() < .6) setTimeout(() => say(f, pick(LINES.fired)), 350);
   firedNews(by, f); emit('f', by ? seat(by) : -1, seat(f), f.place); settle();
 }
@@ -148,14 +149,14 @@ export function results({ won, place, total, ending = '', rows = null }) {
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
   const did = !rows && !didDaily() && daily().ok({ ...G.stat, kills, place, kind: cup ? 'cup' : G.kind, cup: cup?.n || 0 });
   if (did) { coins += 50; save.streak = save.dayDone === dayNo() - 1 ? save.streak + 1 : 1; save.dayDone = dayNo(); setTimeout(sfx.coin, 500); }
-  save.coins += coins; const now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
+  save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
   if (up) { save.hat = now.level; sfx.win(); }
   store();
   const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!' };
   setUi({ screen: 'end', stop: false, end: {
     won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : G.kind === 'race' && !cup ? `${ord(place)} place` : 'You’re fired',
     text: ending || (won ? 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || G.kind === 'brawl' || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did,
+    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || G.kind === 'brawl' || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
     job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
   } });
 }
@@ -189,6 +190,7 @@ export function tick(dt) {
     else if (G.state !== 'count' && !G.frozen && !f.empty) {
       if (!f.human || G.auto) inp = G.won ? NO_KEYS : rule.think(f, dt);
       else if (G.state === 'play' || G.won) inp = f === S.me ? mine : room.friendKeys(f);
+      if (inp.emote) emote(f, inp.emote);
       if (rule.jump && (f.human && !G.auto)) inp = { x: inp.x, z: inp.z, jump: inp.hit, dive: inp.dive };
     }
     if (inp.dive) dive(f); if (inp.hit && !rule.jump) attack(f);

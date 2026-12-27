@@ -3,22 +3,22 @@ import * as THREE from 'three';
 import { World } from '../world/World.js';
 import { Bits } from '../world/Bits.js';
 import { setUi } from './store.js';
-import { touch, low } from './device.js';
+import { touch, low, tier } from './device.js';
 
 export { touch, low };
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(42, 1, .5, 260);
 export const world = new World(scene, low);
-export const bits = new Bits(scene, low ? 260 : 420);
+export const bits = new Bits(scene, [120, 260, 420][tier]);
 
 export let renderer = null;
 export const view = { w: innerWidth, h: innerHeight, side: false };
-let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
+let ratio = Math.min(devicePixelRatio || 1, [1, 1.5, 2][tier]);
 
 export function mount(box) {
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer = new THREE.WebGLRenderer({ antialias: tier > 0, powerPreference: 'high-performance' });
+    renderer.shadowMap.enabled = tier > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-label', '3D game view');
     addEventListener('resize', size);
   }

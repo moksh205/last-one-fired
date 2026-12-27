@@ -52,6 +52,7 @@ export function hurt(by, f, dx, dz, o) {
   if (!f.alive || f.shield > 0 || f.done || G.state === 'count') return false;
   const l = Math.hypot(dx, dz) || 1, rule = RULES[G.kind]; dx /= l; dz /= l;
   const ease = by && !human(by) && human(f) ? .52 + tough() * .42 : 1;
+  f.emote = 0; // being hit ends an emote
   if (rule.stress) f.stress = Math.min(100, f.stress + o.stress * ease * .58);
   if (by && by !== f) { f.lastHit = by; f.lastHitT = 0; f.lastKind = o.kind; }
   const boost = rule.stress ? .74 + (f.stress / 100) * 1.05 + (f.stress >= 100 ? .45 : 0) : .82, power = o.power * boost * (human(f) ? .78 + tough() * .2 : 1), who = [f, by].filter(Boolean);
@@ -119,6 +120,12 @@ export function attack(f) {
     f.kick.x += sx * 2.6; f.kick.z += sz * 2.6; snd('whoosh', [f], .7, .25);
   }
   if (k && !SWING.includes(k) && --f.ammo <= 0) hold(f, null); else if (mine) hudWeapon();
+}
+
+const EMOTES = ['', 'Hi!', 'Dance break!', 'HA HA HA!'];
+export function emote(f, n) {
+  if (!EMOTES[n] || f.state !== 'up' || f.done || S.time < f.emoteReady) return;
+  f.emote = n; f.emoteT = 2.4; f.emoteReady = S.time + 1.5; say(f, EMOTES[n]);
 }
 
 // A punch or swing connects.

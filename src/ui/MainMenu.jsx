@@ -1,22 +1,25 @@
 import { useUi } from '../game/core/store.js';
 import { TITLES, progress } from '../game/core/save.js';
 import { daily, didDaily } from '../game/match.js';
-import { play, openShop, openJoin, openName, click } from '../game/index.js';
+import { play, openShop, openJoin, openName, openSheet, click } from '../game/index.js';
+import { missions } from '../game/missions.js';
+import { Gear } from './Icons.jsx';
 import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
 
 export default function MainMenu() {
   const save = useUi(s => s.save), p = progress(save.xp), done = didDaily();
+  const list = missions(), ready = list.filter(q => q.have >= q.goal).length + (done ? 1 : 0);
   return (
     <div className="scr" id="menu">
       <div>
         <div className="logo"><h1>LAST ONE<b>FIRED</b></h1></div>
         <div className="card badge"><div className="r"><span className="d">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span><small className="career">Wins {save.wins} · Rounds {save.rounds} · Fired {save.fired || 0}</small></div>
-        <div className={'card day' + (done ? ' ok' : '')}><span>{daily().text}</span><small>{done ? (save.streak > 1 ? `Done. ${save.streak} days in a row!` : 'Done. New one tomorrow.') : '+50 coins'}</small></div>
+        <button className={'card day' + (done ? ' ok' : '')} id="missionsButton" onClick={() => openSheet('missions')}><span>{daily().text}</span><small>{done ? (save.streak > 1 ? `Done. ${save.streak} days in a row!` : 'Done. New one tomorrow.') : '+50 coins'}</small><em>Missions {ready}/{list.length + 1}</em></button>
         <span className="sp" />
         <button className="b grn" id="characters" onClick={openShop}>Characters</button>
       </div>
       <div>
-        <div className="tops"><span className="coin pill">{save.coins}</span><FullButton /><SoundButton /></div>
+        <div className="tops"><span className="coin pill">{save.coins}</span><button className="b ic" id="gear" onClick={() => openSheet('settings')} aria-label="Settings"><Gear /></button><FullButton /><SoundButton /></div>
         <button className="b" id="nameButton" onClick={openName}>{save.name || 'Add name'}</button>
         <span className="sp" />
         <ModeCard kind={save.kind} place={save.place} />

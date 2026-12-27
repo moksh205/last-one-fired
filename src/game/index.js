@@ -43,6 +43,10 @@ const SPOTS = ['auto', ...Object.keys(PLACES)];
 export function turnPlace(d) { if (NET.role) return room.changeRoom({ turn: d }); sfx.click(); save.place = SPOTS[(SPOTS.indexOf(save.place) + d + SPOTS.length) % SPOTS.length]; store(); match.backdrop(save.place); }
 export const placeInfo = key => (Object.hasOwn(PLACES, key) ? { name: PLACES[key].name, text: PLACES[key].danger } : { name: 'Surprise me', text: 'A random place each round' });
 
+export function openSheet(sheet) { sfx.click(); setUi({ sheet }); }
+export function closeSheet() { sfx.click(); setUi({ sheet: '' }); }
+export function setGraphics(gfx) { if (gfx === save.gfx) return; save.gfx = gfx; store(); location.reload(); } // shapes are built once, at the start
+export function toggleFps() { sfx.click(); save.fps = !save.fps; store(); }
 export function openName() { sfx.click(); setUi({ naming: true }); }
 export function closeName() { sfx.click(); setUi({ naming: false }); }
 export function saveName(name) { save.name = cleanName(name); store(); closeName(); }

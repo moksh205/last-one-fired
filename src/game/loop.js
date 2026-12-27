@@ -6,18 +6,24 @@ import { watch } from './net/watch.js';
 import { tellFriends } from './net/room.js';
 import { moveCamera, markPeople } from './camera.js';
 import { drawPeople } from './weapons.js';
+import { save } from './core/save.js';
+import { setUi } from './core/store.js';
 import { clamp } from './core/util.js';
 import { labels } from './labels.js';
 import { remember, blend, restore } from './smooth.js';
 
-let last = 0, acc = 0;
+let last = 0, acc = 0, frames = 0, since = 0;
+function countFrames(now) {
+  frames++; if (now - since < 500) return;
+  if (save.fps) setUi({ fps: Math.round((frames * 1000) / (now - since)) }); frames = 0; since = now;
+}
 export function advance(dt) {
   let g = dt; if (G.stop > 0) { G.stop -= dt; g = dt * .08; } // a tiny pause on big hits
   acc += g; let n = 0; while (acc >= 1 / 60 && n++ < 6) { remember(); tick(1 / 60); acc -= 1 / 60; } if (n >= 6) acc = 0;
   if (NET.live) tellFriends();
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .1); last = now;
+  requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .1); last = now; countFrames(now);
   if (!G.paused) {
     const guest = NET.live && NET.role === 'guest'; // a friend's browser already blends the host's pictures
     watchSpeed(dt); if (guest) watch(dt, now); else advance(dt);

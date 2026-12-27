@@ -14,6 +14,7 @@ import { WARN, FALLING } from '../world/World.js';
 import { PLACES } from '../world/places.js';
 import { safeKey, newBots, colorOf } from '../people/looks.js';
 import { RULES, KINDS_OF_PLAY, safeKind } from '../modes/index.js';
+import { track } from '../missions.js';
 import { begin, onStage, standBy, openMenu, backdrop, results, showBoard, settle, fired } from '../match.js';
 import { advance } from '../loop.js';
 
@@ -27,7 +28,7 @@ export const players = () => [NET.self, ...NET.host.guests].slice(0, MAX);
 
 /* ---------- The "Play with friends" box ---------- */
 const busy = (msg, wait = false) => setUi({ join: { ...getUi().join, msg, wait } });
-export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false }); }
+export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); }
 export function closeJoin() { sfx.click(); setUi({ join: null }); if (NET.role && !NET.list.length) leaveRoom(); }
 function useName(name) {
   const n = cleanName(name); if (!n) { busy('Type your name first.'); return false; }
@@ -61,12 +62,12 @@ function left(g) {
 function heard(g, b) {
   const i = unpackKeys(b); if (!i || g.seat < 0) return;
   const d = (i.n - g.n) & 65535; if (!d || d > 32768) return; // old news
-  g.n = i.n; g.inp = i; g.at = performance.now(); if (i.hit) { g.tapA = true; g.tapAt = g.at; } if (i.dive) g.tapB = true;
+  g.n = i.n; g.inp = i; g.at = performance.now(); if (i.hit) { g.tapA = true; g.tapAt = g.at; } if (i.dive) g.tapB = true; if (i.emote) g.tapE = i.emote;
 }
 // A friend's buttons. A quick tap counts even if it came and went between two ticks.
 export function friendKeys(f) {
   const g = f.guest, now = performance.now(); if (!g || now - g.at > 1200) return { x: 0, z: 0 };
-  const jump = RULES[G.kind].jump, i = { x: g.inp.x, z: g.inp.z, hit: g.inp.hit || g.tapA, dive: g.inp.dive || g.tapB };
+  const jump = RULES[G.kind].jump, i = { x: g.inp.x, z: g.inp.z, hit: g.inp.hit || g.tapA, dive: g.inp.dive || g.tapB, emote: g.tapE || 0 }; g.tapE = 0;
   if (jump ? f.ground || now - g.tapAt > 150 : f.atkCd <= 0) g.tapA = false; if (f.diveCd <= 0) g.tapB = false; return i;
 }
 export function sendLobby() {
@@ -76,7 +77,7 @@ export function sendLobby() {
   drawRoom();
 }
 export function announce() { // a stage starts
-  wear(); for (const g of NET.host.guests) if (g.seat >= 0) { S.all[g.seat].guest = S.all[g.seat].empty ? null : g; g.inp = { x: 0, z: 0 }; g.tapA = g.tapB = false; g.link.say({ t: 'start', r: NET.round, seat: g.seat, place: world.key, kind: G.kind, seed: G.seed, seats: NET.seats, cup: G.cup && { n: G.cup.n, keep: G.cup.keep } }); }
+  wear(); for (const g of NET.host.guests) if (g.seat >= 0) { S.all[g.seat].guest = S.all[g.seat].empty ? null : g; g.inp = { x: 0, z: 0 }; g.tapA = g.tapB = false; g.tapE = 0; g.link.say({ t: 'start', r: NET.round, seat: g.seat, place: world.key, kind: G.kind, seed: G.seed, seats: NET.seats, cup: G.cup && { n: G.cup.n, keep: G.cup.keep } }); }
   sendLobby();
 }
 export const tellBoard = b => { if (NET.role === 'host') for (const g of NET.host.guests) if (g.seat >= 0) g.link.say({ t: 'board', r: NET.round, b }); };
@@ -151,7 +152,7 @@ function hears(m) {
 const rowsOf = l => l.filter(object).slice(0, MAX).map(q => ({ s: q.s | 0, n: String(q.n || '').slice(0, 20), p: clamp(q.p | 0, 1, 8), f: clamp(q.f | 0, 0, 20), c: String(q.c), in: !!q.in }));
 function heardNews(t, a, b, c) {
   const { all, me } = S;
-  if (t === 'f' && all[b]) { all[b].place = clamp(c | 0, 1, 8); firedNews(all[a] || null, all[b]); if (all[a] === me) { save.fired = (save.fired || 0) + 1; store(); } }
+  if (t === 'f' && all[b]) { all[b].place = clamp(c | 0, 1, 8); firedNews(all[a] || null, all[b]); if (all[a] === me) { save.fired = (save.fired || 0) + 1; track('fire'); } }
   else if (t === 'd' && all[a]) { all[a].place = clamp(b | 0, 1, 8); if (all[a] === me) big(ord(me.place).toUpperCase() + '!', 'good'); doneNews(all[a]); }
 }
 

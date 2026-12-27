@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HX, HZ, NONE } from '../world/World.js';
 import { box, cyl, ball, cap, cone, torus, merged, detailed, skinToy } from '../world/shapes.js';
-import { low } from '../core/device.js';
+import { tier } from '../core/device.js';
 import { angDiff } from '../core/util.js';
 import { HAIR, HATS } from './hats.js';
 
@@ -17,17 +17,24 @@ const PAD = .42, JUMP = 9.6, GRAVITY = 24;
 const v = () => new THREE.Vector3();
 const A = v(), B = v(), D = v(), s_ = v(), u_ = v(), f_ = v(), m4 = new THREE.Matrix4();
 
+// The eyes are their own shape, so they can blink. EYE is their height on the head.
+const EYE = .05;
+function eyeParts(L) {
+  const z = L.eyeZ || 0;
+  return [1, -1].flatMap(s => [
+    [ball(.12, 14), '#ffffff', [s * .145, 0, .325 + z], [0, s * .3, 0], [1, 1.32, .7]], [ball(.08, 12), '#6a4330', [s * .134, -.012, .385 + z], [0, s * .3, 0], [1, 1.3, .55]],
+    [ball(.052, 10), '#140f26', [s * .132, -.012, .416 + z], [0, s * .3, 0], [1, 1.3, .5]], [ball(.027, 8), '#ffffff', [s * .132 + .028, .045, .44 + z]], [ball(.013, 6), '#ffffff', [s * .132 - .025, -.055, .44 + z]],
+  ]);
+}
 function headParts(L) {
   const z = L.eyeZ || 0, mz = L.mouthZ ? L.mouthZ - .355 : 0, parts = [];
   if (!L.bare) parts.push([ball(.41, 24), L.skin], ...HAIR[L.style](L.hair));
-  if (L.eyes !== false) for (const s of [1, -1]) {
-    parts.push([ball(.12, 14), '#ffffff', [s * .145, .05, .325 + z], [0, s * .3, 0], [1, 1.35, .7]], [ball(.074, 12), '#1a1433', [s * .132, .04, .388 + z], [0, s * .3, 0], [1, 1.35, .6]], [ball(.026, 8), '#ffffff', [s * .132 + .023, .09, .428 + z]]);
-  }
+  if (!L.bare && L.style !== 'none') for (const s of [1, -1]) parts.push([ball(.1, 10), L.skin, [s * .405, -.03, -.01], [0, 0, 0], [.55, 1.05, .8]], [ball(.05, 8), '#d98a78', [s * .452, -.03, 0], [0, 0, 0], [.3, 1, .7]]);
   if (L.face !== false) {
     parts.push([ball(.075, 9), '#8a2f48', [0, -.17, .355 + mz], [0, 0, 0], [1.25, .75, .5]], [ball(.05, 8), '#ff8fa8', [0, -.195, .372 + mz], [0, 0, 0], [1.1, .5, .5]]);
     for (const s of [1, -1]) {
       parts.push([ball(.06, 8), '#ff9f9f', [s * .27, -.1, .28 + mz * 1.2], [0, 0, 0], [1, .6, .4]]);
-      if (L.brows !== false) parts.push([cap(.027, .11), L.hair, [s * .16, .245, .36 + mz], [0, s * .2, s * 1.32]]);
+      if (L.brows !== false) parts.push([cap(.027, .11), L.hair, [s * .16, .25, .368 + mz], [0, s * .2, s * 1.32]]);
     }
   }
   return [...parts, ...(L.head ? L.head() : []), ...(L.noHat ? [] : HATS[L.hat || 'none']())];
@@ -44,20 +51,22 @@ export class Fighter {
     this.chute.visible = false; scene.add(this.chute);
   }
   // The scales give big heads, round tummies and stubby limbs.
-  build() { detailed(low ? 1.25 : 1.6, () => this.shape()); }
+  build() { detailed([.8, 1.25, 1.6][tier], () => this.shape()); }
   shape() {
     const L = this.look, { skin, shirt, pants = '#2b3444', tie = '#e5383b', arms = shirt, hands = skin, shoes = '#ffffff' } = L;
     const part = (parts, x = 1, y = 1, z = x) => { const m = new THREE.Mesh(merged(parts), skinToy); m.scale.set(x, y, z); m.castShadow = true; this.scene.add(m); return m; };
     const suit = L.plain ? [] : [[cap(.065, .42), tie, [0, .05, .27], [0, 0, 0], [1.05, 1, .5]], [box(.17, .12, .08), tie, [0, .33, .24]], [torus(.2, .055, 18), '#ffffff', [0, .46, .01], [1.57, 0, 0]], [cyl(.318, .325, .09, 20), '#241d3a', [0, -.34, 0], [0, 0, 0], [1.1, 1, .81]]];
     if (L.bow) suit.push([ball(.06, 9), L.bow, [0, .33, .29]], ...[1, -1].map(s => [cone(.1, .18, 7), L.bow, [s * .11, .33, .27], [0, 0, s * 1.57], [1, 1, .6]]));
+    const darker = c => '#' + new THREE.Color(c).multiplyScalar(.72).getHexString(), cuff = darker(arms), sole = darker(shoes);
     // Each limb is as long as its bone, so elbows and knees join without gaps.
-    const upper = () => part([[cap(.15, .375), arms]]), lower = () => part([[cap(.14, .38), arms], [ball(.19, 12), hands, [0, .22, 0]]]);
-    const thigh = () => part([[cap(.175, .39), pants]]), shin = () => part([[cap(.158, .28), pants, [0, -.05, 0]], [ball(.18, 12), shoes, [0, .16, .08], [0, 0, 0], [1.05, .74, 1.38]]]);
+    const upper = () => part([[cap(.15, .375), arms]]), lower = () => part([[cap(.14, .38), arms], [cyl(.162, .162, .08, 14), cuff, [0, .045, 0]], [ball(.19, 12), hands, [0, .22, 0]], [ball(.082, 10), hands, [0, .2, .16], [0, 0, 0], [.9, 1.25, 1]]]);
+    const thigh = () => part([[cap(.175, .39), pants]]), shin = () => part([[cap(.158, .28), pants, [0, -.05, 0]], [ball(.18, 12), shoes, [0, .16, .08], [0, 0, 0], [1.05, .74, 1.38]], [ball(.18, 12), sole, [0, .262, .085], [0, 0, 0], [1.09, .24, 1.43]]]);
     this.parts = {
       head: part(headParts(L), 1.24),
       torso: part([[cap(.33, .46), shirt, [0, 0, 0], [0, 0, 0], [1.08, 1, .78]], ...suit, [ball(.325, 12), pants, [0, -.42, 0], [0, 0, 0], [1.04, .72, .76]], ...(L.body ? L.body() : [])], 1.24, 1.03, 1.22),
       ua1: upper(), ua2: upper(), fa1: lower(), fa2: lower(), th1: thigh(), th2: thigh(), sh1: shin(), sh2: shin()
     };
+    if (L.eyes !== false) { this.parts.eyes = part(eyeParts(L), 1.24); this.parts.eyes.castShadow = false; }
   }
   dispose() { for (const m of Object.values(this.parts)) { this.scene.remove(m); m.geometry.dispose(); } }
   restyle(look) { this.dispose(); this.look = look; this.name = look.name; this.build(); if (this.hidden) this.hide(); }
@@ -65,7 +74,7 @@ export class Fighter {
   spawn(x, z, yaw, y = 0, drop = 0) {
     Object.assign(this, {
       state: 'up', yaw, stress: 0, phase: Math.random() * 6, grip: 1, downT: 0, dive: 0, diveCd: 0, atk: 0, atkCd: 0, atkKind: '', swing: 1, item: null, ammo: 0, shield: 0, lastHit: null, lastHitT: 0,
-      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, done: false, stop: 0, hop: false, pend: 0, brain: { t: Math.random() * .4 }
+      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, brain: { t: Math.random() * .4 }
     });
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
@@ -99,6 +108,10 @@ export class Fighter {
     for (const k of ['atkCd', 'diveCd', 'shield', 'slow', 'dive']) this[k] = Math.max(0, this[k] - dt);
     if (this.atk > 0) this.atk = Math.max(0, this.atk - dt / .28);
     this.lastHitT += dt;
+    if (this.emote) { // moving, hitting or falling ends it
+      this.emoteT -= dt;
+      if (this.emoteT <= 0 || this.state !== 'up' || this.atk > 0 || Math.hypot(input.x, input.z) > .25) this.emote = 0;
+    }
     if (this.state === 'up') this.walk(dt, world, input);
     else if (this.state === 'down') {
       this.downT -= dt;
@@ -132,7 +145,7 @@ export class Fighter {
 
   // Glides into a new pose (jumping, picking up, cheering) instead of snapping. Hits stay instant.
   ease(dt, P) {
-    const mood = `${this.state}|${this.ground}|${this.item}|${this.cheer}`, E = (this.eased ||= P.map(r => [...r]));
+    const mood = `${this.state}|${this.ground}|${this.item}|${this.cheer}|${this.emote}`, E = (this.eased ||= P.map(r => [...r]));
     if (this.mood == null) this.blend = 1; else if (this.mood !== mood) this.blend = 0;
     this.mood = mood; this.blend = Math.min(1, this.blend + dt * 5);
     const k = this.atk > 0 ? 1 : Math.max(this.blend * this.blend, 1 - Math.exp(-dt * 20));
@@ -239,8 +252,12 @@ export class Fighter {
     P[KL][2] += s * .34 * m + .06 * m; P[KL][1] += Math.max(0, c) * .16 * m; P[FL][2] += s * .55 * m; P[FL][1] += Math.max(0, c) * .4 * m;
     P[KR][2] -= s * .34 * m - .06 * m; P[KR][1] += Math.max(0, -c) * .16 * m; P[FR][2] -= s * .55 * m; P[FR][1] += Math.max(0, -c) * .4 * m;
     P[WL][2] -= s * .5 * m - .15 * m; P[WL][1] += .28 * m; P[EL][2] -= s * .25 * m; P[WR][2] += s * .5 * m + .15 * m; P[WR][1] += .28 * m; P[ER][2] += s * .25 * m;
-    if (this.cheer === 1 && !this.item) { set(WR, -.62 - Math.sin(time * 9) * .16, 2.3, .12); set(ER, -.62, 1.78, .06); } // wave
-    else if (this.cheer === 2) { // dance
+    if (this.emote === 3) { // laugh: hands on tummy, head back and shaking
+      const h = Math.abs(Math.sin(time * 14));
+      set(WL, .2, 1.22 + h * .04, .46); set(WR, -.2, 1.22 + h * .04, .46); set(EL, .55, 1.3, .12); set(ER, -.55, 1.3, .12);
+      P[HEAD][2] -= .16; P[HEAD][1] += h * .08; P[SL][1] += h * .05; P[SR][1] += h * .05;
+    } else if (this.emote === 1 || (!this.emote && this.cheer === 1 && !this.item)) { set(WR, -.62 - Math.sin(time * 9) * .16, 2.3, .12); set(ER, -.62, 1.78, .06); } // wave
+    else if (this.emote === 2 || (!this.emote && this.cheer === 2)) { // dance
       const w = Math.sin(time * 9);
       set(WL, .5 + w * .12, 2.35 + w * .14, .1); set(WR, -.5 + w * .12, 2.35 - w * .14, .1); set(EL, .58, 1.85, 0); set(ER, -.58, 1.85, 0);
       P[HEAD][0] += w * .08; P[PL][1] += Math.abs(w) * .05; P[PR][1] += Math.abs(w) * .05;
@@ -271,6 +288,10 @@ export class Fighter {
     };
     limb(q.ua1, sl, this.point(EL, A)); limb(q.fa1, this.point(EL, A), this.point(WL, B)); limb(q.ua2, sr, this.point(ER, A)); limb(q.fa2, this.point(ER, A), this.point(WR, B));
     limb(q.th1, pl, this.point(KL, A)); limb(q.sh1, this.point(KL, A), this.point(FL, B)); limb(q.th2, pr, this.point(KR, A)); limb(q.sh2, this.point(KR, A), this.point(FR, B));
+    if (q.eyes) { // follow the head, and shut for a moment every few seconds
+      const shut = !this.awake && (performance.now() / 1000 + (this.phase || 0) * 7) % 3.6 < .11;
+      q.eyes.quaternion.copy(q.head.quaternion); q.eyes.position.set(0, EYE * 1.24, 0).applyQuaternion(q.head.quaternion).add(q.head.position); q.eyes.scale.y = 1.24 * (shut ? .1 : 1);
+    }
     if (this.chute.visible) this.chute.position.copy(sm);
   }
   hand(out) { return this.point(WR, out); }
