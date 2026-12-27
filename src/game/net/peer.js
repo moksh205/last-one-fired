@@ -5,7 +5,7 @@ import { Peer } from 'peerjs';
 import { newCode, cleanName } from './text.js';
 
 const PRE = 'last-one-fired-v5-';
-export const VERSION = 6, MAX = 8;
+export const VERSION = 7, MAX = 8;
 const options = () => ({ debug: 0, ...(window.__lofPeer || {}) }); // __lofPeer: a test server
 
 // Text messages can arrive out of order, so each has a number and waits for its turn.

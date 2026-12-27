@@ -12,10 +12,10 @@ import { clamp, R, pick, ord } from '../core/util.js';
 import { note, act, firedNews, doneNews, big } from '../fx.js';
 import { WARN, FALLING } from '../world/World.js';
 import { PLACES } from '../world/places.js';
-import { safeKey, newBots, colorOf } from '../people/looks.js';
+import { safeKey, colorOf, newBots } from '../people/looks.js';
 import { RULES, KINDS_OF_PLAY, safeKind } from '../modes/index.js';
 import { track } from '../missions.js';
-import { begin, onStage, standBy, openMenu, backdrop, results, showBoard, settle, fired } from '../match.js';
+import { begin, onStage, standBy, openMenu, backdrop, results, showBoard, settle, remove } from '../match.js';
 import { advance } from '../loop.js';
 
 const WHY = {
@@ -53,9 +53,9 @@ function joined(g) {
 function left(g) {
   const f = NET.live && g.seat >= 0 ? S.all[g.seat] : null;
   if (f && f.guest === g) {
-    f.guest = null; f.human = false; note(`${g.name} left the room`);
-    if (G.cup) { G.cup.seats[g.seat] = NET.bots ? { ...newBots(1)[0], o: g.outfit } : null; if (!NET.bots) G.cup.out[g.seat] ??= 8; }
-    if (f.alive && !f.done) { if (NET.bots || !RULES[G.kind].survive) settle(); else fired(f); }
+    note(`${g.name} left the game`);
+    if (G.cup) { G.cup.seats[g.seat] = null; G.cup.out[g.seat] ??= 8; } // and does not come back next round
+    remove(f); settle();
   }
   g.seat = -1; sendLobby();
 }
@@ -152,6 +152,7 @@ function hears(m) {
 const rowsOf = l => l.filter(object).slice(0, MAX).map(q => ({ s: q.s | 0, n: String(q.n || '').slice(0, 20), p: clamp(q.p | 0, 1, 8), f: clamp(q.f | 0, 0, 20), c: String(q.c), in: !!q.in }));
 function heardNews(t, a, b, c) {
   const { all, me } = S;
+  if (t === 'x') { if (all[a] && all[a] !== me) remove(all[a]); return; }
   if (t === 'f' && all[b]) { all[b].place = clamp(c | 0, 1, 8); firedNews(all[a] || null, all[b]); if (all[a] === me) { save.fired = (save.fired || 0) + 1; track('fire'); } }
   else if (t === 'd' && all[a]) { all[a].place = clamp(b | 0, 1, 8); if (all[a] === me) big(ord(me.place).toUpperCase() + '!', 'good'); doneNews(all[a]); }
 }

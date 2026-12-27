@@ -26,7 +26,7 @@ export function boot(canvasBox, labelBox) {
   if (!started) S.all = [lookOf(), ...BOTS.slice(0, 7)].map(l => new Fighter(stage.scene, l));
   mountLabels(labelBox); if (started) return; started = true;
   S.me = S.all[0]; for (const k of FREE) if (!save.own.includes(k)) save.own.push(k); save.kind = safeKind(save.kind); store();
-  match.openMenu(); moveCamera(9);
+  audio.mix(save.music, save.effects); match.openMenu(); moveCamera(9);
   listen({ pause, sound: toggleSound });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play' && !G.paused && !NET.role) pause(); else audio.pause(true); } else if (!G.paused) audio.pause(false); });
   startLoop(); room.fromLink();
@@ -46,6 +46,8 @@ export const placeInfo = key => (Object.hasOwn(PLACES, key) ? { name: PLACES[key
 export function openSheet(sheet) { sfx.click(); setUi({ sheet }); }
 export function closeSheet() { sfx.click(); setUi({ sheet: '' }); }
 export function setGraphics(gfx) { if (gfx === save.gfx) return; save.gfx = gfx; store(); location.reload(); } // shapes are built once, at the start
+export function setLevel(key, value) { save[key] = value; store(); audio.mix(save.music, save.effects); audio.start(); audio.set(save.sound); sfx.coin(); }
+export function toggleShake() { sfx.click(); save.shake = !save.shake; store(); }
 export function toggleFps() { sfx.click(); save.fps = !save.fps; store(); }
 export function openName() { sfx.click(); setUi({ naming: true }); }
 export function closeName() { sfx.click(); setUi({ naming: false }); }

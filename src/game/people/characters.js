@@ -30,7 +30,7 @@ export const CHARACTERS = {
     head: () => [...both(s => [[ball(.19, 12), '#5fd06a', [s * .23, .33, .1]], ...eye(s * .23, .36, .2, .135)]), [cap(.035, .32), '#2c7a3a', [0, -.13, .37], [0, 0, 1.57], [1, 1, .6]], ...both(s => [[ball(.06, 8), '#ff9f9f', [s * .27, -.06, .29], [0, 0, 0], [1, .6, .4]]])]
   },
   panda: {
-    name: 'HR Panda', rarity: 'rare', price: 0, style: 'none', skin: W, shirt: W, arms: '#2a2438', hands: '#2a2438', pants: '#2a2438', shoes: '#2a2438', tie: '#2ed16b', eyeZ: .03,
+    name: 'HR Panda', rarity: 'rare', price: 0, style: 'none', skin: W, shirt: W, arms: '#2a2438', hands: '#2a2438', pants: '#2a2438', shoes: '#2a2438', tie: '#2ed16b', eyeZ: .03, brows: false,
     head: () => [...both(s => [[ball(.15, 10), '#2a2438', [s * .3, .34, -.04]], [ball(.16, 12), '#2a2438', [s * .16, .03, .3], [0, 0, s * .5], [1, 1.35, .62]]]), [ball(.06, 8), '#2a2438', [0, -.06, .42], [0, 0, 0], [1.3, .9, .7]]]
   },
   casual: {

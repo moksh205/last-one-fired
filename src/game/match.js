@@ -48,6 +48,11 @@ export function standBy(state) {
   podium.visible = true;
 }
 const gone = f => { f.state = 'out'; f.outT = 99; f.hide(); };
+// Somebody left the room: their person leaves the round with them.
+export function remove(f) {
+  hold(f, null); f.guest = null; f.human = false; f.empty = true; gone(f); roster();
+  if (S.all.indexOf(f) >= 0) emit('x', seat(f));
+}
 export function backdrop(key) { if (G.state === 'menu' && Object.hasOwn(PLACES, key) && world.key !== key) { world.setPlace(key); world.prepare({ blocks: false }); } }
 
 // Starts one stage. The same code runs for the host and for friends, with the same seed and seats.

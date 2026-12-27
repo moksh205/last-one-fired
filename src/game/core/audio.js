@@ -1,20 +1,31 @@
-// All sound is made in code: elevator music plus office fight effects.
-let ctx, master, musicBus, noise, timer, next = 0, step = 0, tempo = 1, on = true;
+// Office fight effects are made in code. The music is public/music.mp3, or elevator music made
+// here if that file is missing.
+let ctx, master, musicBus, sfxBus, levels = [1, 1], song, songBus, songReady = false, noise, timer, next = 0, step = 0, tempo = 1, on = true;
 
 function init() {
   if (ctx) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? .7 : 0;
   const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination);
-  musicBus = ctx.createGain(); musicBus.gain.value = .3; musicBus.connect(master);
+  musicBus = ctx.createGain(); musicBus.gain.value = .3 * levels[0]; musicBus.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = levels[1]; sfxBus.connect(master);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  loadSong();
 }
-function tone(f0, f1, len, type = 'sine', vol = .3, at = 0, bus = master) {
+// Your own song goes through the same volume controls as everything else.
+function loadSong() {
+  songBus = ctx.createGain(); songBus.gain.value = .4 * levels[0]; songBus.connect(master);
+  song = new Audio((import.meta.env.BASE_URL || './') + 'music.mp3'); song.loop = true;
+  song.addEventListener('canplay', () => { songReady = true; });
+  ctx.createMediaElementSource(song).connect(songBus);
+}
+const playSong = () => { if (song?.paused) song.play().catch(() => { /* no file, or not tapped yet */ }); };
+function tone(f0, f1, len, type = 'sine', vol = .3, at = 0, bus = sfxBus) {
   if (!ctx) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02);
 }
-function hiss(len, freq, vol = .3, type = 'bandpass', at = 0, q = 1, bus = master) {
+function hiss(len, freq, vol = .3, type = 'bandpass', at = 0, q = 1, bus = sfxBus) {
   if (!ctx) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(bus); s.start(t, Math.random() * .5); s.stop(t + len);
 }
@@ -50,7 +61,7 @@ const hz = n => 440 * 2 ** ((n - 69) / 12);
 const CH = [[50, [65, 69, 72, 76]], [43, [65, 69, 71, 76]], [48, [64, 67, 71, 74]], [45, [64, 67, 73, 76]]];
 const TUNE = [81, 0, 79, 76, 0, 77, 0, 74, 76, 0, 74, 71, 0, 72, 0, 0, 79, 0, 76, 74, 0, 76, 0, 72, 73, 0, 76, 79, 0, 81, 0, 0];
 function sched() {
-  if (!ctx || ctx.state !== 'running') return; const len = .145 / tempo;
+  if (!ctx || ctx.state !== 'running' || songReady) return; const len = .145 / tempo;
   if (next < ctx.currentTime) next = ctx.currentTime + .05;
   while (next < ctx.currentTime + .3) {
     const at = next - ctx.currentTime, i = step % 64, [root, notes] = CH[i >> 4], b = i % 16;
@@ -63,10 +74,12 @@ function sched() {
   }
 }
 export const audio = {
-  start() { init(); ctx?.resume(); if (!timer && ctx) timer = setInterval(sched, 80); },
-  tempo(t) { tempo = t; },
+  start() { init(); ctx?.resume(); playSong(); if (!timer && ctx) timer = setInterval(sched, 80); },
+  tempo(t) { tempo = t; if (song) song.playbackRate = Math.min(1.25, t); },
+  // How loud the music and the effects are, 0 to 1.
+  mix(music, effects) { levels = [music, effects]; if (musicBus) musicBus.gain.value = .3 * music; if (sfxBus) sfxBus.gain.value = effects; if (songBus) songBus.gain.value = .4 * music; },
   toggle() { on = !on; if (master) master.gain.value = on ? .7 : 0; return on; },
   set(v) { on = v; if (master) master.gain.value = on ? .7 : 0; },
-  pause(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); },
+  pause(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); if (p) song?.pause(); else playSong(); },
   get on() { return on; }
 };

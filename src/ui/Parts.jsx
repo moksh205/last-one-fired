@@ -1,7 +1,7 @@
 // Pieces shared by several screens.
 import { useUi } from '../game/core/store.js';
 import { MODES } from '../game/modes/index.js';
-import { toggleSound, toggleFull, canFull, openModes, placeInfo, turnPlace, click } from '../game/index.js';
+import { toggleSound, setLevel, toggleShake, toggleFull, canFull, openModes, placeInfo, turnPlace, click } from '../game/index.js';
 import { Full, Sound, ModeIcon, Left, Right } from './Icons.jsx';
 
 export function SoundButton({ text }) {
@@ -10,6 +10,18 @@ export function SoundButton({ text }) {
   return <button className="b ic" onClick={toggleSound} aria-label={on ? 'Turn sound off' : 'Turn sound on'}><Sound on={on} /></button>;
 }
 export const FullButton = () => (canFull ? <button className="b ic" onClick={() => { click(); toggleFull(); }} aria-label="Full screen"><Full /></button> : null);
+
+// Music, effects and screen shake: in Settings and in the pause menu.
+const LEVELS = [[0, 'Off'], [.4, 'Low'], [1, 'Full']];
+export function SoundOptions() {
+  const save = useUi(s => s.save);
+  return <>
+    {[['music', 'Music'], ['effects', 'Effects']].map(([key, name]) => (
+      <div className="opt" key={key}><span>{name}</span><div className="choices">{LEVELS.map(([v, label]) => <button key={v} className={'b' + (save[key] === v ? ' yel' : '')} aria-pressed={save[key] === v} onClick={() => setLevel(key, v)}>{label}</button>)}</div></div>
+    ))}
+    <div className="opt"><span>Screen shake</span><button className={'b' + (save.shake ? ' grn' : '')} id="shakeToggle" aria-pressed={save.shake} onClick={toggleShake}>{save.shake ? 'On' : 'Off'}</button></div>
+  </>;
+}
 
 // Shows the chosen mode. Tapping it opens the list of modes.
 export function ModeCard({ kind, place, locked }) {

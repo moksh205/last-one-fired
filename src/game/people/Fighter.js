@@ -34,7 +34,7 @@ function headParts(L) {
     parts.push([ball(.075, 9), '#8a2f48', [0, -.17, .355 + mz], [0, 0, 0], [1.25, .75, .5]], [ball(.05, 8), '#ff8fa8', [0, -.195, .372 + mz], [0, 0, 0], [1.1, .5, .5]]);
     for (const s of [1, -1]) {
       parts.push([ball(.06, 8), '#ff9f9f', [s * .27, -.1, .28 + mz * 1.2], [0, 0, 0], [1, .6, .4]]);
-      if (L.brows !== false) parts.push([cap(.027, .11), L.hair, [s * .16, .25, .368 + mz], [0, s * .2, s * 1.32]]);
+      if (L.brows !== false) parts.push([cap(.027, .11), L.hair, [s * .16, .25, .368 + mz], [0, s * .2, s * 1.57]]);
     }
   }
   return [...parts, ...(L.head ? L.head() : []), ...(L.noHat ? [] : HATS[L.hat || 'none']())];

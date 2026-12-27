@@ -4,9 +4,10 @@
 .sp{flex:1;pointer-events:none!important}
 .logo{pointer-events:none!important;transform:rotate(-3deg);transform-origin:left;margin:.2rem 0 .1rem .2rem}
 .logo h1{font-size:2.75rem;line-height:.92;color:#fff;-webkit-text-stroke:.55rem var(--ink);paint-order:stroke fill;letter-spacing:.01em}.logo h1 b{display:block;width:max-content;font-weight:400;font-size:3.6rem;color:var(--yel)}
-.badge{display:grid;gap:.35rem}.badge .d{font-size:1.4rem}.badge small{color:var(--mut);font-size:max(12px,.85rem)}
+.badge{display:grid;gap:.35rem}.badge .job{font-size:1rem;color:var(--pur)}
+.name{display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:left;min-height:44px;margin:-.2rem 0 0}.name b{font-size:1.6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name svg{width:1.2rem;height:1.2rem;flex:none;color:var(--mut)}.badge small{color:var(--mut);font-size:max(12px,.85rem)}
 .tiny .career{display:none}
-button.day{text-align:left}.day em{font:400 1rem/1 "Lilita One",Impact,sans-serif;font-style:normal;color:var(--pur)}.tiny .day em{font-size:.85rem}
+button.day{text-align:left}.day em{font:400 1.15rem/1 "Lilita One",Impact,sans-serif;font-style:normal;color:var(--pur)}.tiny .day span,.tiny .day small{display:none}.tiny .badge .r small{display:none}.tiny .name b{font-size:1.25rem}
 .task{display:grid;grid-template-columns:1fr auto;column-gap:.6rem;text-align:left;background:var(--soft);border-radius:.9rem;padding:.4rem .7rem;line-height:1.2}.task small{grid-column:1/-1;color:var(--mut);font-size:max(12px,.8rem)}.task.ok{background:#c9f7d7}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.sheet .choices .b{padding-inline:.4rem}
 #fps{position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:.6rem .6rem 0 0;padding:0 .6rem;font-size:13px;pointer-events:none;z-index:9}
@@ -34,7 +35,7 @@ button.day{text-align:left}.day em{font:400 1rem/1 "Lilita One",Impact,sans-seri
 
 /* Results */
 .pts{display:grid;gap:.3rem;background:var(--soft);border-radius:1rem;padding:.6rem .9rem}.pts div{display:flex;justify-content:space-between}.cn b{color:#9a5c00}.job{font-size:1.4rem}.half small{font-size:max(12px,.85rem)}.half .bar{margin-top:.3rem}
-#promo{background:var(--yel);border-radius:.9rem;padding:.6rem}#daily{background:#a9f3c0;border-radius:.9rem;padding:.5rem}
+#promo{background:var(--yel);border-radius:.9rem;padding:.6rem}.bonus{background:#a9f3c0;border-radius:.9rem;padding:.5rem}
 
 /* Join or create */
 .sheet input{font:800 1.3rem/1.2 Nunito,system-ui,sans-serif;font-size:max(16px,1.3rem);color:inherit;width:100%;min-height:48px;padding:.4rem .9rem;border:.2rem solid #b7c3e6;border-radius:1rem;background:#fff;user-select:text;-webkit-user-select:text;touch-action:manipulation}.sheet input:focus{outline:0;box-shadow:none;border-color:var(--pink)}
@@ -49,5 +50,8 @@ button.day{text-align:left}.day em{font:400 1rem/1 "Lilita One",Impact,sans-seri
 /* Phones with the browser bars showing */
 .tiny .scr{padding-block:.4rem}.tiny .scr>div{gap:.4rem}.tiny .logo h1{font-size:2.1rem}.tiny .logo h1 b{font-size:2.7rem}.tiny .huge{font-size:1.9rem;padding:.4rem 1rem .6rem}.tiny .pick small{display:none}.tiny .tell{font-size:12px;padding:.25rem .5rem;border-width:.15rem}.tiny .badge{padding:.35rem .7rem .5rem}.tiny .day{padding:.35rem .7rem}.tiny .tick{padding:.4rem .6rem .6rem}.tiny .tick .d{font-size:2.5rem}
 /* Tall computer windows */
-.tall .scr{display:flex;flex-direction:column;gap:.7rem}.tall .scr>div:nth-child(2){margin-top:auto}.tall .logo{align-self:center;text-align:center;transform-origin:center}.tall .logo h1 b{margin:auto}.tall .day span,.tall .day small,.tall .career,.tall .sp,.tall .tops .coin,.tall .ver{display:none}
+.tall .scr{display:flex;flex-direction:column;gap:.7rem}.tall .scr>div:nth-child(2){margin-top:auto}.tall .logo{align-self:center;text-align:center;transform-origin:center}.tall .logo h1 b{margin:auto}.tall .day span,.tall .day small,.tall .badge .r small,.tall .career,.tall .sp,.tall .tops .coin,.tall .ver{display:none}
 .tall .logo{margin-top:3.6rem}.tall .day{justify-items:center}.tall .tops{position:absolute;right:var(--sr);top:var(--st)}.tall #shop{align-items:flex-end}.tall .store{width:100%;max-height:58%}.tall .cards{grid-template-columns:1fr 1fr}
+/* Short screens: less on the main screen, and the options in two columns */
+.short .scr>div{gap:.45rem}.short .career,.short .day small,.short .badge .r small{display:none}.short .logo{margin:0 0 0 .2rem}.short .logo h1{font-size:2.3rem}.short .logo h1 b{font-size:3rem}.short .badge{padding:.4rem .7rem .55rem}.short .day{padding:.4rem .7rem}
+.short #settings .sheet,.short #stop .sheet{width:min(46rem,100%);grid-template-columns:1fr 1fr;align-items:center;gap:.5rem .9rem}.short #settings :is(h2,.hint),.short #stop :is(h2,p,#resume){grid-column:1/-1}.short :is(#settings,#stop) .opt{grid-template-columns:4.6rem 1fr;gap:.4rem}.short :is(#settings,#stop) h2{font-size:1.8rem}.short .hint{margin-top:0}

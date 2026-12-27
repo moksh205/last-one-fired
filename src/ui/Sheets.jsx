@@ -3,6 +3,7 @@ import { useUi } from '../game/core/store.js';
 import { daily, didDaily } from '../game/match.js';
 import { missions } from '../game/missions.js';
 import { closeSheet, setGraphics, toggleFps } from '../game/index.js';
+import { SoundOptions } from './Parts.jsx';
 
 const Task = ({ text, have, goal, reward, tag }) => (
   <div className={'task' + (have >= goal ? ' ok' : '')}>
@@ -28,10 +29,11 @@ export function Settings() {
   return (
     <div className="veil" id="settings"><div className="sheet card">
       <h2 className="calm">Settings</h2>
-      <p>Graphics. Pick Low if the game is slow. The game restarts.</p>
-      <div className="choices">{CHOICES.map(([k, name]) => <button key={k} className={'b' + (save.gfx === k ? ' yel' : '')} aria-pressed={save.gfx === k} onClick={() => setGraphics(k)}>{name}</button>)}</div>
-      <button className="b" id="fpsToggle" aria-pressed={save.fps} onClick={toggleFps}>{save.fps ? 'Hide FPS' : 'Show FPS'}</button>
-      <button className="b" onClick={closeSheet}>Back</button>
+      <SoundOptions />
+      <div className="opt"><span>Graphics</span><div className="choices">{CHOICES.map(([k, name]) => <button key={k} className={'b' + (save.gfx === k ? ' yel' : '')} aria-pressed={save.gfx === k} onClick={() => setGraphics(k)}>{name}</button>)}</div></div>
+      <small className="hint">Pick Low if the game is slow. Changing it restarts the game.</small>
+      <div className="opt"><span>FPS counter</span><button className={'b' + (save.fps ? ' grn' : '')} id="fpsToggle" aria-pressed={save.fps} onClick={toggleFps}>{save.fps ? 'On' : 'Off'}</button></div>
+      <button className="b yel" onClick={closeSheet}>Done</button>
     </div></div>
   );
 }

@@ -47,12 +47,13 @@ function Thumbs() {
   const hold = name => { const off = e => { press(name, false); e.currentTarget.classList.remove('on'); }; return { onPointerDown: e => { e.preventDefault(); press(name, true); e.currentTarget.classList.add('on'); }, onPointerUp: off, onPointerCancel: off, onPointerLeave: off }; };
   return <>
     <div id="pad" ref={pad} {...handlers.current} /><div id="knob" ref={knob} hidden><i ref={dot} /></div>
-    <button className="b tb" id="bDive" ref={bind('dive')} {...hold('b')}><Dive />Dive</button>
+    <button className="b tb blue" id="bDive" ref={bind('dive')} {...hold('b')}><Dive />Dive</button>
     <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...hold('a')}>{primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
   </>;
 }
 function Emotes() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), playing = useUi(s => s.screen === 'hud' && !s.stop); // not on top of the pause menu
+  if (!playing) return null;
   const pick = key => e => { e.preventDefault(); press(key, true); press(key, false); setOpen(false); };
   return (
     <div id="emotes">

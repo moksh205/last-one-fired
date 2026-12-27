@@ -1,4 +1,5 @@
 // The camera, and the ring and arrow that mark you.
+import { save } from './core/save.js';
 import * as THREE from 'three';
 import { G, S, NET, living } from './core/state.js';
 import { camera, scene, touch, world } from './core/stage3d.js';
@@ -24,7 +25,7 @@ export function moveCamera(dt) {
     else { const c = me.centre, y = me.alive ? 0 : Math.max(-5, c.y), x = clamp(c.x, -10, 10) * .8, z = clamp(c.z, -7, 7) * .75; L.set(x, y + .5, z + .3); E.set(x * .92, y + 16.5 * tall, z + 12.8 * tall); }
   }
   const k = 1 - Math.exp(-dt * speed); eye.lerp(E, k); look.lerp(L, k); camera.position.copy(eye);
-  if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.4); const s = G.shake * G.shake * .8; camera.position.x += (R() - .5) * s; camera.position.y += (R() - .5) * s; }
+  if (G.shake > 0 && save.shake) { G.shake = Math.max(0, G.shake - dt * 2.4); const s = G.shake * G.shake * .8; camera.position.x += (R() - .5) * s; camera.position.y += (R() - .5) * s; }
   camera.lookAt(look); camera.updateMatrixWorld(); // so name tags do not trail a frame behind
 }
 

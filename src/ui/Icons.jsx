@@ -1,11 +1,12 @@
 // Small drawings used on buttons.
-const Line = ({ children, w = 3.2, color = '#fff', ...rest }) => <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>{children}</svg>;
-const Solid = ({ children, color = '#fff', ...rest }) => <svg viewBox="0 0 24 24" fill={color} aria-hidden="true" {...rest}>{children}</svg>;
+const Line = ({ children, w = 3.2, color = 'currentColor', ...rest }) => <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>{children}</svg>;
+const Solid = ({ children, color = 'currentColor', ...rest }) => <svg viewBox="0 0 24 24" fill={color} aria-hidden="true" {...rest}>{children}</svg>;
 
 export const Left = () => <Line w={5} color="var(--ink)"><path d="M15 4l-8 8 8 8" /></Line>;
 export const Right = () => <Line w={5} color="var(--ink)"><path d="M9 4l8 8-8 8" /></Line>;
 export const Full = () => <Line w={3.4}><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></Line>;
-export const Sound = ({ on }) => <Line w={3}><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500z" fill="#fff" />{on ? <path d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.200a8.500 8.500 0 0 1 0 11.600" /> : <path d="M17 9.500l5 5M22 9.500l-5 5" />}</Line>;
+export const Sound = ({ on }) => <Line w={3}><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500z" fill="currentColor" />{on ? <path d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.200a8.500 8.500 0 0 1 0 11.600" /> : <path d="M17 9.500l5 5M22 9.500l-5 5" />}</Line>;
+export const Pencil = () => <Line w={3}><path d="M4 20l1-4.500L15.500 5a2.500 2.500 0 0 1 3.500 3.500L8.500 19z" /></Line>;
 export const Gear = () => <Line w={3}><circle cx="12" cy="12" r="3.500" /><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100" /></Line>;
 export const Fist = () => <Solid><rect x="3" y="8" width="4.600" height="9" rx="2.300" /><rect x="7.200" y="5" width="4.600" height="8" rx="2.300" /><rect x="11.400" y="4.500" width="4.600" height="8" rx="2.300" /><rect x="15.600" y="5.500" width="4.600" height="8" rx="2.300" /><path d="M4 11h16.200v4.500a5.500 5.500 0 0 1-5.500 5.500H9.500A5.500 5.500 0 0 1 4 15.500z" /></Solid>;
 export const Dive = () => <Line w={3.6}><path d="M4 7c7-3 13 1 14 11M12.500 14l5.500 5 4-6" /></Line>;

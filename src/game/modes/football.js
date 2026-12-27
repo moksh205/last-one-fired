@@ -70,7 +70,8 @@ function kickoff() {
   for (const f of here()) { const [x, z] = SPOTS[f.team][n[f.team]++ % 4], { kills } = f; hold(f, null); f.spawn(x, z, f.team ? -Math.PI / 2 : Math.PI / 2); f.kills = kills; f.shield = .6; }
 }
 function scored(team) {
-  const b = G.ball, p = b.pos, f = b.last; b.live = false; b.mesh.visible = false; if (G.state !== 'play') return; G.score[team]++; // too late after full time G.pauseT = 2.2;
+  const b = G.ball, p = b.pos, f = b.last; b.live = false; b.mesh.visible = false; if (G.state !== 'play') return; G.score[team]++; // (not after full time)
+  G.pauseT = 2.2;
   boom('party', p.x, 1.6, p.z); boom('party', p.x * .9, 2.4, p.z); big('GOAL!', 'good'); snd('win'); shake(.6);
   note(`${TEAMS[team][0]} scores! ${G.score[0]} : ${G.score[1]}`); if (f?.alive && f.team === team) { f.kills++; say(f, pick(LINES.goal)); }
   for (const q of here()) if (q.team === team) q.cheer = 2;
@@ -88,15 +89,17 @@ export const ball = {
   spots: () => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const [x, z] = SPOTS[i % 2][i >> 1]; return [x, z, i % 2 ? -Math.PI / 2 : Math.PI / 2]; }),
   tick(dt) {
     if (G.pauseT > 0) { G.pauseT -= dt; if (G.pauseT > 0) return; const [a, b] = G.score; if (Math.max(a, b) >= GOALS || (G.last && a !== b)) return end(); kickoff(); return; }
+    if (emptyTeam() !== undefined) return over(S.me.team !== emptyTeam(), 'The other team left.');
     G.t += dt; G.ball.step(dt);
     if (G.t > FULL && !G.last) { if (G.score[0] !== G.score[1]) return end(); G.last = true; big('NEXT GOAL WINS!', 'warn'); snd('alarm'); }
     if (G.t > FULL + 45) end();
   },
   fell(f) { const { kills, team } = f; f.spawn(team ? 9 : -9, 0, team ? -Math.PI / 2 : Math.PI / 2, 0, 8); Object.assign(f, { kills, shield: 1 }); },
-  rank() { const [a, b] = G.score, best = a === b ? -1 : a > b ? 0 : 1; for (const f of here()) f.place = best < 0 ? 2 : f.team === best ? 1 : 4; },
+  rank() { const [a, b] = G.score, gone = emptyTeam(), best = gone !== undefined ? 1 - gone : a === b ? -1 : a > b ? 0 : 1; for (const f of here()) f.place = best < 0 ? 2 : f.team === best ? 1 : 4; },
   info: () => ({ score: G.score, left: Math.max(0, Math.ceil(FULL - G.t)), last: G.last, team: S.me.team }),
   extra: () => [G.score[0], G.score[1], Math.min(65000, G.t * 100)],
   readExtra([a, b, c]) { G.score = [a, b]; G.t = c / 100; G.last = G.t > FULL; },
   view(L, E, me, tall) { const c = me.centre, b = G.ball?.pos || c, x = c.x * .62 + b.x * .38, z = c.z * .6 + b.z * .3; L.set(x * .82, .4, z * .7); E.set(x * .76, 17.5 * tall, z * .7 + 13.4 * tall); }
 };
+const emptyTeam = () => [0, 1].find(t => !here().some(f => f.team === t)); // everyone on it left the room
 function end() { const t = S.me.team, [a, b] = G.score; over(t !== undefined && G.score[t] > G.score[1 - t], a === b ? 'It’s a draw.' : `${TEAMS[a > b ? 0 : 1][0]} team wins ${Math.max(a, b)} to ${Math.min(a, b)}.`); }

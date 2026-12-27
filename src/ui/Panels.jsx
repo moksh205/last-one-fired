@@ -3,7 +3,7 @@ import { useUi } from '../game/core/store.js';
 import { MODES } from '../game/modes/index.js';
 import { ord } from '../game/core/util.js';
 import { play, goHome, beg, acceptIt, pause, quit } from '../game/index.js';
-import { Dot, SoundButton } from './Parts.jsx';
+import { Dot, SoundButton, SoundOptions } from './Parts.jsx';
 import { ModeIcon } from './Icons.jsx';
 
 export function Results() {
@@ -20,8 +20,8 @@ export function Results() {
         </div>
         <div className="half">
           <div className="pts">{end.lines.map(([a, b]) => <div key={a}><span>{a}</span><b>{b}</b></div>)}<div className="cn"><span>Coins</span><b>+{end.coins}</b></div></div>
-          {end.daily && <div id="daily">Daily challenge done! +50 coins</div>}
-          {end.missions > 0 && <div id="daily">Mission done! +{end.missions} coins</div>}
+          {end.daily && <div className="bonus">Daily challenge done! +50 coins</div>}
+          {end.missions > 0 && <div className="bonus">Mission done! +{end.missions} coins</div>}
           {guest ? <p>Waiting for the host to start the next round…</p> : <button className="b yel huge" id="again" onClick={play}>{end.role ? 'Next round' : 'Play again'}</button>}
           <button className="b" id="home" onClick={goHome}>{end.role === 'host' ? 'Back to the room' : guest ? 'Leave room' : 'Main menu'}</button>
         </div>
@@ -53,7 +53,7 @@ export function PauseMenu() {
     <div className="veil" id="stop"><div className="sheet card">
       <h2 className="calm">{online ? 'Menu' : 'Coffee break'}</h2>
       {online && <p>{host ? 'The round keeps going. If you leave, the room closes for everyone.' : 'The round keeps going.'}</p>}
-      <button className="b yel huge" id="resume" onClick={pause}>Back to work</button><SoundButton text /><button className="b redb" id="quit" onClick={quit}>{online ? 'Leave room' : 'Leave the round'}</button>
+      <button className="b yel huge" id="resume" onClick={pause}>Back to work</button><SoundButton text /><SoundOptions /><button className="b redb" id="quit" onClick={quit}>{online ? 'Leave room' : 'Leave the round'}</button>
     </div></div>
   );
 }
