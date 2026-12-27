@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { World } from '../world/World.js';
 import { Bits } from '../world/Bits.js';
 import { setUi } from './store.js';
+import { touch, low } from './device.js';
 
-export const touch = matchMedia('(pointer:coarse)').matches;
-export const low = touch || (navigator.hardwareConcurrency || 8) <= 4;
+export { touch, low };
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(42, 1, .5, 260);
 export const world = new World(scene, low);
@@ -17,7 +17,7 @@ let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
 
 export function mount(box) {
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-label', '3D game view');
     addEventListener('resize', size);

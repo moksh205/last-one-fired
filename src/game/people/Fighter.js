@@ -2,7 +2,8 @@
 // towards an animated pose. When knocked down the pull lets go and the body flops.
 import * as THREE from 'three';
 import { HX, HZ, NONE } from '../world/World.js';
-import { box, ball, cap, cone, merged, toy } from '../world/shapes.js';
+import { box, cyl, ball, cap, cone, torus, merged, detailed, skinToy } from '../world/shapes.js';
+import { low } from '../core/device.js';
 import { angDiff } from '../core/util.js';
 import { HAIR, HATS } from './hats.js';
 
@@ -18,7 +19,7 @@ const A = v(), B = v(), D = v(), s_ = v(), u_ = v(), f_ = v(), m4 = new THREE.Ma
 
 function headParts(L) {
   const z = L.eyeZ || 0, mz = L.mouthZ ? L.mouthZ - .355 : 0, parts = [];
-  if (!L.bare) parts.push([ball(.41, 18), L.skin], ...HAIR[L.style](L.hair));
+  if (!L.bare) parts.push([ball(.41, 24), L.skin], ...HAIR[L.style](L.hair));
   if (L.eyes !== false) for (const s of [1, -1]) {
     parts.push([ball(.12, 14), '#ffffff', [s * .145, .05, .325 + z], [0, s * .3, 0], [1, 1.35, .7]], [ball(.074, 12), '#1a1433', [s * .132, .04, .388 + z], [0, s * .3, 0], [1, 1.35, .6]], [ball(.026, 8), '#ffffff', [s * .132 + .023, .09, .428 + z]]);
   }
@@ -43,13 +44,15 @@ export class Fighter {
     this.chute.visible = false; scene.add(this.chute);
   }
   // The scales give big heads, round tummies and stubby limbs.
-  build() {
+  build() { detailed(low ? 1.25 : 1.6, () => this.shape()); }
+  shape() {
     const L = this.look, { skin, shirt, pants = '#2b3444', tie = '#e5383b', arms = shirt, hands = skin, shoes = '#ffffff' } = L;
-    const part = (parts, x = 1, y = 1, z = x) => { const m = new THREE.Mesh(merged(parts), toy); m.scale.set(x, y, z); m.castShadow = true; this.scene.add(m); return m; };
-    const suit = L.plain ? [] : [[box(.13, .5, .06), tie, [0, .04, .27]], [box(.17, .12, .08), tie, [0, .33, .24]], [box(.42, .1, .3), '#ffffff', [0, .4, .06]], [box(.6, .09, .46), '#241d3a', [0, -.34, 0]]];
+    const part = (parts, x = 1, y = 1, z = x) => { const m = new THREE.Mesh(merged(parts), skinToy); m.scale.set(x, y, z); m.castShadow = true; this.scene.add(m); return m; };
+    const suit = L.plain ? [] : [[cap(.065, .42), tie, [0, .05, .27], [0, 0, 0], [1.05, 1, .5]], [box(.17, .12, .08), tie, [0, .33, .24]], [torus(.2, .055, 18), '#ffffff', [0, .46, .01], [1.57, 0, 0]], [cyl(.318, .325, .09, 20), '#241d3a', [0, -.34, 0], [0, 0, 0], [1.1, 1, .81]]];
     if (L.bow) suit.push([ball(.06, 9), L.bow, [0, .33, .29]], ...[1, -1].map(s => [cone(.1, .18, 7), L.bow, [s * .11, .33, .27], [0, 0, s * 1.57], [1, 1, .6]]));
-    const upper = () => part([[cap(.13, .26), arms]], 1.3, 1), lower = () => part([[cap(.11, .22), arms], [ball(.16, 10), hands, [0, .2, 0]]], 1.32, 1.08);
-    const thigh = () => part([[cap(.155, .24), pants]], 1.22, 1), shin = () => part([[cap(.13, .22), pants], [ball(.17, 10), shoes, [0, .17, .08], [0, 0, 0], [.95, .72, 1.4]]], 1.24, 1);
+    // Each limb is as long as its bone, so elbows and knees join without gaps.
+    const upper = () => part([[cap(.15, .375), arms]]), lower = () => part([[cap(.14, .38), arms], [ball(.19, 12), hands, [0, .22, 0]]]);
+    const thigh = () => part([[cap(.175, .39), pants]]), shin = () => part([[cap(.158, .28), pants, [0, -.05, 0]], [ball(.18, 12), shoes, [0, .16, .08], [0, 0, 0], [1.05, .74, 1.38]]]);
     this.parts = {
       head: part(headParts(L), 1.24),
       torso: part([[cap(.33, .46), shirt, [0, 0, 0], [0, 0, 0], [1.08, 1, .78]], ...suit, [ball(.325, 12), pants, [0, -.42, 0], [0, 0, 0], [1.04, .72, .76]], ...(L.body ? L.body() : [])], 1.24, 1.03, 1.22),
@@ -67,7 +70,7 @@ export class Fighter {
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
     for (let i = 0; i < N; i++) { this.local(REST[i], A); this.p.set([A.x, A.y, A.z], i * 3); this.o.set([A.x, A.y, A.z], i * 3); }
-    this.pp.set(this.p); this.ppos.copy(this.pos);
+    this.pp.set(this.p); this.ppos.copy(this.pos); this.pyaw = this.yaw; this.mood = null;
   }
   local(r, out) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return out.set(this.pos.x + r[0] * c + r[2] * s, this.pos.y + r[1], this.pos.z - r[0] * s + r[2] * c); }
   point(i, out) { return out.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]); }
@@ -108,7 +111,7 @@ export class Fighter {
     }
 
     this.grip = this.state === 'down' ? 0 : Math.min(1, this.grip + dt * (this.grip < .25 ? .55 : 2.6));
-    const down = this.state === 'down', pose = down ? null : this.pose(time), g = down ? 22 : 5, hold = this.grip * this.grip;
+    const down = this.state === 'down', pose = down ? null : this.ease(dt, this.pose(time)), g = down ? 22 : 5, hold = this.grip * this.grip;
     for (let i = 0; i < N; i++) {
       const k = i * 3, vx = (p[k] - o[k]) * .988, vy = (p[k + 1] - o[k + 1]) * .988, vz = (p[k + 2] - o[k + 2]) * .988;
       o[k] = p[k]; o[k + 1] = p[k + 1]; o[k + 2] = p[k + 2];
@@ -123,8 +126,18 @@ export class Fighter {
       p[i] += dx * k; p[i + 1] += dy * k; p[i + 2] += dz * k; p[j] -= dx * k; p[j + 1] -= dy * k; p[j + 2] -= dz * k;
     }
     if (this.state !== 'out') this.touch(world, down);
-    if (down) { if (world.course) this.slide(world); else this.windows(world); }
+    if (down) { this.mood = null; if (world.course) this.slide(world); else this.windows(world); }
     return null;
+  }
+
+  // Glides into a new pose (jumping, picking up, cheering) instead of snapping. Hits stay instant.
+  ease(dt, P) {
+    const mood = `${this.state}|${this.ground}|${this.item}|${this.cheer}`, E = (this.eased ||= P.map(r => [...r]));
+    if (this.mood == null) this.blend = 1; else if (this.mood !== mood) this.blend = 0;
+    this.mood = mood; this.blend = Math.min(1, this.blend + dt * 5);
+    const k = this.atk > 0 ? 1 : Math.max(this.blend * this.blend, 1 - Math.exp(-dt * 20));
+    for (let i = 0; i < N; i++) for (let a = 0; a < 3; a++) E[i][a] += (P[i][a] - E[i][a]) * k;
+    return E;
   }
 
   // Back on your feet.
@@ -213,7 +226,7 @@ export class Fighter {
   pose(time) {
     const m = this.state === 'out' ? 0 : Math.min(1, (this.moved || 0) / 5), s = Math.sin(this.phase), c = Math.cos(this.phase), P = (this._p ||= REST.map(r => [...r]));
     for (let i = 0; i < N; i++) for (let a = 0; a < 3; a++) P[i][a] = REST[i][a];
-    const air = this.state === 'up' && !this.ground, bob = air ? 0 : Math.abs(s) * .1 * m + Math.sin(time * 3 + this.phase) * .012, lean = m * .22;
+    const air = this.state === 'up' && !this.ground, bob = air ? 0 : s * s * .1 * m + Math.sin(time * 3 + this.phase) * .012, lean = m * .22;
     const set = (i, x, y, z) => { P[i][0] = x; P[i][1] = y + bob; P[i][2] = z; };
     for (const i of [HEAD, SL, SR, PL, PR, EL, WL, ER, WR]) { P[i][1] += bob; P[i][2] += lean * (REST[i][1] - .5); }
     if (this.state === 'out') { set(WL, .45, 2.5, .1); set(WR, -.45, 2.5, .1); set(EL, .5, 1.95, 0); set(ER, -.5, 1.95, 0); P[FL][2] = Math.sin(time * 5) * .4; P[FR][2] = -Math.sin(time * 5) * .4; return P; }

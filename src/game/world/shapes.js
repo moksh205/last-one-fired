@@ -26,16 +26,26 @@ export function merged(parts) {
 export const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const toy = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: '#4a4a55' });
 
+// People get a softer shine and a thin light around their edges, so they stand out from the floor.
+export const skinToy = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: '#33323c' });
+skinToy.onBeforeCompile = s => {
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.5) * .45 + vec3(.5, .65, 1.0) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 4.0) * .22;\n#include <opaque_fragment>');
+};
+
 // Soft corners on everything big enough to see them.
 export const box = (x, y, z, round = .13) => {
   const m = Math.min(x, y, z);
   return m < .1 ? new THREE.BoxGeometry(x, y, z) : new RoundedBoxGeometry(x, y, z, 1, Math.min(round, m * .32));
 };
-export const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
-export const ball = (r, n = 16) => new THREE.SphereGeometry(r, n, Math.max(6, (n * .7) | 0));
-export const cap = (r, l, n = 10) => new THREE.CapsuleGeometry(r, l, 3, n);
+// People are built with more sides than furniture, so they look round up close.
+let detail = 1;
+export function detailed(amount, build) { detail = amount; try { return build(); } finally { detail = 1; } }
+const sides = n => Math.round(n * detail);
+export const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n >= 12 ? sides(n) : n);
+export const ball = (r, n = 16) => new THREE.SphereGeometry(r, sides(n), Math.max(6, (sides(n) * .7) | 0));
+export const cap = (r, l, n = 10) => new THREE.CapsuleGeometry(r, l, sides(3), sides(n));
 export const cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n);
-export const torus = (r, t, n = 18, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 8, n, arc);
+export const torus = (r, t, n = 18, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, sides(8), sides(n), arc);
 export function mesh(parts, material = paint, shadow = true) {
   const m = new THREE.Mesh(merged(parts), material);
   m.castShadow = shadow;
