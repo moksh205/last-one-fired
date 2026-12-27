@@ -27,7 +27,7 @@ export const players = () => [NET.self, ...NET.host.guests].slice(0, MAX);
 
 /* ---------- The "Play with friends" box ---------- */
 const busy = (msg, wait = false) => setUi({ join: { ...getUi().join, msg, wait } });
-export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false } }); }
+export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false }); }
 export function closeJoin() { sfx.click(); setUi({ join: null }); if (NET.role && !NET.list.length) leaveRoom(); }
 function useName(name) {
   const n = cleanName(name); if (!n) { busy('Type your name first.'); return false; }
@@ -151,7 +151,7 @@ function hears(m) {
 const rowsOf = l => l.filter(object).slice(0, MAX).map(q => ({ s: q.s | 0, n: String(q.n || '').slice(0, 20), p: clamp(q.p | 0, 1, 8), f: clamp(q.f | 0, 0, 20), c: String(q.c), in: !!q.in }));
 function heardNews(t, a, b, c) {
   const { all, me } = S;
-  if (t === 'f' && all[b]) { all[b].place = clamp(c | 0, 1, 8); firedNews(all[a] || null, all[b]); }
+  if (t === 'f' && all[b]) { all[b].place = clamp(c | 0, 1, 8); firedNews(all[a] || null, all[b]); if (all[a] === me) { save.fired = (save.fired || 0) + 1; store(); } }
   else if (t === 'd' && all[a]) { all[a].place = clamp(b | 0, 1, 8); if (all[a] === me) big(ord(me.place).toUpperCase() + '!', 'good'); doneNews(all[a]); }
 }
 

@@ -17,10 +17,11 @@ export const GEO = {
   extinguisher: merged([[cyl(.2, .2, .62), '#e5383b', [0, -.12, 0]], [ball(.2, 10), '#e5383b', [0, .19, 0]], [cyl(.07, .07, .16), '#d7dbe0', [0, .4, 0]], [box(.09, .09, .42), '#1d2433', [0, .44, .2]], [cyl(.06, .14, .22, 10), '#1d2433', [0, .44, .48], [-1.57, 0, 0]], [cyl(.21, .21, .16), '#ffffff', [0, -.08, 0]]]),
   duck: merged([[cyl(.06, .06, .5), '#3a2015', [0, 0, .15], [1.57, 0, 0]], [ball(.46, 14), '#ffd21f', [0, 0, .85], [0, 0, 0], [1, .8, 1.15]], [ball(.3, 12), '#ffd21f', [0, .46, 1.1]], [box(.24, .09, .26), '#ff8a1a', [0, .42, 1.42]], [ball(.05, 7), '#14181f', [.13, .55, 1.34]], [ball(.05, 7), '#14181f', [-.13, .55, 1.34]], [box(.2, .24, .2), '#ffd21f', [0, .2, .38], [.6, 0, 0]]]),
   cactus: merged([[cyl(.25, .18, .3), '#d9683c'], [new THREE.CapsuleGeometry(.17, .42, 5, 10), '#3f9b4b', [0, .45, 0]], [new THREE.CapsuleGeometry(.08, .16, 4, 8), '#3f9b4b', [.24, .5, 0], [0, 0, .5]], [new THREE.CapsuleGeometry(.08, .16, 4, 8), '#3f9b4b', [-.24, .42, 0], [0, 0, -.5]], [ball(.09, 7), '#ff5fa2', [0, .86, 0]], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [new THREE.ConeGeometry(.02, .12, 4), '#f4f8e8', [Math.sin(i * 2.4) * .19, .25 + i * .06, Math.cos(i * 2.4) * .19], [Math.cos(i * 2.4) * 1.5, 0, -Math.sin(i * 2.4) * 1.5]])]),
-  staple: box(.09, .09, .34)
+  staple: box(.09, .09, .34),
+  mop: merged([[cyl(.05, .05, 1.9), '#c98a3a', [0, 0, .75], [1.57, 0, 0]], [box(.62, .14, .22), '#2f8bff', [0, 0, 1.72]], ...[-3, -2, -1, 0, 1, 2, 3].map(i => [box(.06, .08, .42), i % 2 ? '#ffffff' : '#dfe6f5', [i * .085, -.03, 2], [0, i * .09, 0]])])
 };
-export const INFO = { stapler: ['Stapler', 16], keyboard: ['Keyboard', 7], chair: ['Office chair', 1], lunch: ['Smelly lunch', 1], extinguisher: ['Extinguisher', 45], duck: ['Giant duck', 4], cactus: ['Desk cactus', 2] };
-export const THROW = ['chair', 'lunch', 'cactus'], SWING = ['keyboard', 'duck'];
+export const INFO = { stapler: ['Stapler', 16], keyboard: ['Keyboard', 7], chair: ['Office chair', 1], lunch: ['Smelly lunch', 1], extinguisher: ['Extinguisher', 45], duck: ['Giant duck', 4], cactus: ['Desk cactus', 2], mop: ['Wet mop', 5] };
+export const THROW = ['chair', 'lunch', 'cactus'], SWING = ['keyboard', 'duck', 'mop'];
 
 const stapleMat = new THREE.MeshLambertMaterial({ color: '#f4f6f8', emissive: '#777' });
 export function thing(kind) { const m = new THREE.Mesh(GEO[kind], kind === 'staple' ? stapleMat : paint); m.scale.setScalar(1.18); m.castShadow = kind !== 'staple'; scene.add(m); return m; }
@@ -122,13 +123,13 @@ export function attack(f) {
 
 // A punch or swing connects.
 export function land(f) {
-  const kb = f.pendK, duck = kb === 'duck', reach = duck ? 2.7 : kb ? 2.35 : 1.75, sx = Math.sin(f.yaw), sz = Math.cos(f.yaw); let any = false;
+  const kb = f.pendK, duck = kb === 'duck', mop = kb === 'mop', reach = duck ? 2.7 : mop ? 2.9 : kb ? 2.35 : 1.75, sx = Math.sin(f.yaw), sz = Math.cos(f.yaw); let any = false;
   if (G.ball?.kick(f, sx, sz)) any = true;
   for (const e of S.all) {
     if (e === f || !e.alive || (f.team !== undefined && e.team === f.team)) continue;
     const c = e.centre, dx = c.x - f.pos.x, dz = c.z - f.pos.z, d = Math.hypot(dx, dz);
     if (d > reach || Math.abs(c.y - 1.1 - f.pos.y) > 1.4 || (d > .5 && (dx * sx + dz * sz) / d < (kb ? .1 : .45))) continue;
-    if (hurt(f, e, dx + sx * .6, dz + sz * .6, kb ? { stress: duck ? 15 : 11, power: duck ? 10.5 : 7.2, down: true, kind: kb } : f.combo % 3 === 0 ? { stress: 10, power: 6.6, down: true, kind: 'fists' } : { stress: 6, power: 4.3, kind: 'fists' })) any = true;
+    if (hurt(f, e, dx + sx * .6, dz + sz * .6, kb ? { stress: duck ? 15 : mop ? 9 : 11, power: duck ? 10.5 : mop ? 8.4 : 7.2, down: true, kind: kb } : f.combo % 3 === 0 ? { stress: 10, power: 6.6, down: true, kind: 'fists' } : { stress: 6, power: 4.3, kind: 'fists' })) any = true;
   }
   if (!world.course) for (const p of world.props) if (!p.gone) {
     const dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z;
@@ -136,7 +137,7 @@ export function land(f) {
   }
   if (!any) return;
   if (kb) {
-    snd(duck ? 'squeak' : 'keys', [f]); const h = f.hand(new THREE.Vector3()); boom(duck ? 'duck' : 'keys', h.x, h.y, h.z);
+    snd(duck ? 'squeak' : mop ? 'splat' : 'keys', [f]); const h = f.hand(new THREE.Vector3()); boom(duck ? 'duck' : mop ? 'water' : 'keys', h.x, h.y, h.z);
     if (f.item === kb && --f.ammo <= 0) hold(f, null); else if (f === S.me) hudWeapon();
   } else if (f.combo % 3 === 0) snd('slam', [f], .8, .28); else snd('punch', [f]);
 }

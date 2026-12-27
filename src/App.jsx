@@ -7,18 +7,19 @@ import ModePicker from './ui/ModePicker.jsx';
 import Characters from './ui/Characters.jsx';
 import { Room } from './ui/Room.jsx';
 import JoinBox from './ui/JoinBox.jsx';
+import NameBox from './ui/NameBox.jsx';
 import Hud from './ui/Hud.jsx';
 import { Results, Board, AskAgain, PauseMenu } from './ui/Panels.jsx';
 
 export default function App() {
-  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), big = useUi(s => s.big), where = useUi(s => s.where);
+  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), naming = useUi(s => s.naming), big = useUi(s => s.big), where = useUi(s => s.where);
   useEffect(() => { boot(canvas.current, labels.current); }, []);
   const style = { width: view.w || '100%', height: view.h || '100%', transform: view.side ? `translateX(${view.h}px) rotate(90deg)` : undefined, '--vw': (view.w || innerWidth) / 100 + 'px' };
   return <>
     <div id="app" className={['side', 'tall', 'short', 'tiny'].filter(k => view[k]).join(' ')} style={style}>
       <div id="canvas" ref={canvas} />
       <div id="over" ref={labels} />
-      {screen === 'menu' && !join && <MainMenu />}
+      {screen === 'menu' && !join && !naming && <MainMenu />}
       {screen === 'room' && <Room />}
       {screen === 'shop' && <Characters />}
       {['hud', 'ask', 'board', 'end'].includes(screen) && <Hud />}
@@ -30,5 +31,6 @@ export default function App() {
       {stop && <PauseMenu />}
     </div>
     {join && <JoinBox key={join.code} />}
+    {naming && !join && <NameBox />}
   </>;
 }

@@ -1,7 +1,7 @@
 // Everything on the screen while you play.
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { bind, useUi } from '../game/core/store.js';
-import { press, stickHandlers } from '../game/core/input.js';
+import { press, stickHandlers, resetInput } from '../game/core/input.js';
 import { RULES } from '../game/modes/index.js';
 import { TEAMS } from '../game/modes/football.js';
 import { ord } from '../game/core/util.js';
@@ -39,6 +39,7 @@ function Feed() {
 function Thumbs() {
   const { primary, kick } = useUi(s => s.hud), knob = useRef(null), dot = useRef(null), pad = useRef(null);
   const handlers = useRef(null);
+  useEffect(() => resetInput, []);
   handlers.current ||= stickHandlers((x, y, dx, dy) => {
     const on = x !== null; knob.current.hidden = !on; pad.current.classList.toggle('moving', on); if (!on) return;
     knob.current.style.left = x + 'px'; knob.current.style.top = y + 'px'; dot.current.style.transform = `translate(${dx * 66}%,${dy * 66}%)`;

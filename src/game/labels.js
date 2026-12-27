@@ -5,6 +5,7 @@ import { camera, view } from './core/stage3d.js';
 import { dom, getUi } from './core/store.js';
 import { clamp } from './core/util.js';
 import { RULES } from './modes/index.js';
+import { shortName } from './people/looks.js';
 
 const V = new THREE.Vector3();
 let over = null, talk = [], tags = [];
@@ -45,7 +46,7 @@ export function labels(dt) {
     const c = f.centre; place(el, c.x, c.y + 1.72, c.z);
     const key = [f.name, f.human, f.note, idle, stress, f.team].join('|');
     if (el.key !== key) {
-      el.key = key; el.querySelector('b').textContent = f.name.split(',')[0]; el.querySelector('em').textContent = f.note || '';
+      el.key = key; el.querySelector('b').textContent = shortName(f); el.querySelector('em').textContent = f.note || '';
       el.className = ['tag', f === S.me && 'me', f.human && f !== S.me && 'pal', idle && 'idle', !stress && 'plain', f.team !== undefined && !idle && 'team' + f.team].filter(Boolean).join(' ');
     }
     if (stress) { const u = el.querySelector('u'); u.style.width = f.stress + '%'; u.style.background = stressColor(f.stress); }

@@ -5,6 +5,7 @@
 .logo{pointer-events:none!important;transform:rotate(-3deg);transform-origin:left;margin:.2rem 0 .1rem .2rem}
 .logo h1{font-size:2.75rem;line-height:.92;color:#fff;-webkit-text-stroke:.55rem var(--ink);paint-order:stroke fill;letter-spacing:.01em}.logo h1 b{display:block;width:max-content;font-weight:400;font-size:3.6rem;color:var(--yel)}
 .badge{display:grid;gap:.35rem}.badge .d{font-size:1.4rem}.badge small{color:var(--mut);font-size:max(12px,.85rem)}
+.tiny .career{display:none}
 .day{display:grid;gap:.3rem;font-size:max(13px,.92rem);line-height:1.2}.day small{justify-self:start;background:var(--yel);border-radius:.6rem;padding:.15rem .5rem;font-size:max(12px,.85rem)}.day.ok small{background:#a9f3c0}
 .tops{display:flex;justify-content:flex-end;gap:.5rem;align-items:center}
 #friends{font-size:1.55rem}
@@ -36,9 +37,10 @@
 .sheet label{display:grid;gap:.25rem;text-align:left}.sheet label span{color:var(--mut)}
 #roomCode{text-transform:uppercase;letter-spacing:.18em;text-align:center;font-family:"Lilita One",Impact,sans-serif;font-weight:400;font-size:max(16px,1.7rem)}#roomCode::placeholder{color:#a9b2cf}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}.duo>*{background:var(--soft);border-radius:1.2rem;padding:.8rem;align-content:space-between}
+#namer{position:fixed}#namer .sheet{width:min(24rem,100%)}
 #msg{background:var(--yel);border-radius:.9rem;padding:.5rem .8rem}#net .sheet{width:min(38rem,100%)}#net small{color:var(--mut);font-size:max(12px,.85rem)}
 @media(max-width:430px){.duo{grid-template-columns:1fr}}
-@media(max-height:500px){#net{place-items:start center}#net h2{font-size:1.9rem}#net .sheet{gap:.5rem;padding:.8rem 1.1rem 1rem}}
+@media(max-height:500px){#net,#namer{place-items:start center}#net h2{font-size:1.9rem}#net .sheet{gap:.5rem;padding:.8rem 1.1rem 1rem}}
 
 /* Phones with the browser bars showing */
 .tiny .scr{padding-block:.4rem}.tiny .scr>div{gap:.4rem}.tiny .logo h1{font-size:2.1rem}.tiny .logo h1 b{font-size:2.7rem}.tiny .huge{font-size:1.9rem;padding:.4rem 1rem .6rem}.tiny .pick small{display:none}.tiny .tell{font-size:12px;padding:.25rem .5rem;border-width:.15rem}.tiny .badge{padding:.35rem .7rem .5rem}.tiny .day{padding:.35rem .7rem}.tiny .tick{padding:.4rem .6rem .6rem}.tiny .tick .d{font-size:2.5rem}

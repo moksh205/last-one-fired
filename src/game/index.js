@@ -16,6 +16,7 @@ import { startLoop, advance } from './loop.js';
 import { jumpTo, moveCamera } from './camera.js';
 import { PLACES } from './world/places.js';
 import { safeKind, RULES } from './modes/index.js';
+import { cleanName } from './net/text.js';
 import { watchState } from './net/watch.js';
 import { bits } from './core/stage3d.js';
 
@@ -41,6 +42,10 @@ export function pickMode(kind) { if (NET.role) room.changeRoom({ kind }); else {
 const SPOTS = ['auto', ...Object.keys(PLACES)];
 export function turnPlace(d) { if (NET.role) return room.changeRoom({ turn: d }); sfx.click(); save.place = SPOTS[(SPOTS.indexOf(save.place) + d + SPOTS.length) % SPOTS.length]; store(); match.backdrop(save.place); }
 export const placeInfo = key => (Object.hasOwn(PLACES, key) ? { name: PLACES[key].name, text: PLACES[key].danger } : { name: 'Surprise me', text: 'A random place each round' });
+
+export function openName() { sfx.click(); setUi({ naming: true }); }
+export function closeName() { sfx.click(); setUi({ naming: false }); }
+export function saveName(name) { save.name = cleanName(name); store(); closeName(); }
 
 /* ---------- During and after a round ---------- */
 export function pause() {

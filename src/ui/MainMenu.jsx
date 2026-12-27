@@ -1,7 +1,7 @@
 import { useUi } from '../game/core/store.js';
 import { TITLES, progress } from '../game/core/save.js';
 import { daily, didDaily } from '../game/match.js';
-import { play, openShop, openJoin, click } from '../game/index.js';
+import { play, openShop, openJoin, openName, click } from '../game/index.js';
 import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
 
 export default function MainMenu() {
@@ -10,19 +10,20 @@ export default function MainMenu() {
     <div className="scr" id="menu">
       <div>
         <div className="logo"><h1>LAST ONE<b>FIRED</b></h1></div>
-        <div className="card badge"><div className="r"><span className="d">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span></div>
+        <div className="card badge"><div className="r"><span className="d">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span><small className="career">Wins {save.wins} · Rounds {save.rounds} · Fired {save.fired || 0}</small></div>
         <div className={'card day' + (done ? ' ok' : '')}><span>{daily().text}</span><small>{done ? (save.streak > 1 ? `Done. ${save.streak} days in a row!` : 'Done. New one tomorrow.') : '+50 coins'}</small></div>
         <span className="sp" />
         <button className="b grn" id="characters" onClick={openShop}>Characters</button>
       </div>
       <div>
         <div className="tops"><span className="coin pill">{save.coins}</span><FullButton /><SoundButton /></div>
+        <button className="b" id="nameButton" onClick={openName}>{save.name || 'Add name'}</button>
         <span className="sp" />
         <ModeCard kind={save.kind} place={save.place} />
         <button className="b pink" id="friends" onClick={() => { click(); openJoin(); }}>Play with friends</button>
         <button className="b yel huge" id="play" onClick={play}>PLAY</button>
       </div>
-      <span className="ver">Version 5</span>
+      <span className="ver">Version 6</span>
     </div>
   );
 }

@@ -36,6 +36,7 @@ export class Fighter {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.name = look.name;
     this.p = new Float32Array(N * 3); this.o = new Float32Array(N * 3);
+    this.pp = new Float32Array(N * 3); this.cp = new Float32Array(N * 3); this.ppos = v(); this.cpos = v(); // for smooth drawing
     this.pos = v(); this.vel = v(); this.kick = v();
     this.build();
     this.chute = new THREE.Mesh(merged([[new THREE.SphereGeometry(1.5, 14, 6, 0, 6.283, 0, 1.45), '#ff4f9a', [0, 2.6, 0], [0, 0, 0], [1, .7, 1]], [box(.03, 2.4, .03), '#ffffff', [.7, 1.5, 0], [0, 0, -.55]], [box(.03, 2.4, .03), '#ffffff', [-.7, 1.5, 0], [0, 0, .55]]]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -66,6 +67,7 @@ export class Fighter {
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
     for (let i = 0; i < N; i++) { this.local(REST[i], A); this.p.set([A.x, A.y, A.z], i * 3); this.o.set([A.x, A.y, A.z], i * 3); }
+    this.pp.set(this.p); this.ppos.copy(this.pos);
   }
   local(r, out) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return out.set(this.pos.x + r[0] * c + r[2] * s, this.pos.y + r[1], this.pos.z - r[0] * s + r[2] * c); }
   point(i, out) { return out.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]); }
@@ -231,7 +233,7 @@ export class Fighter {
       P[HEAD][0] += w * .08; P[PL][1] += Math.abs(w) * .05; P[PR][1] += Math.abs(w) * .05;
     } else if (this.item === 'chair') { set(WL, .42, 2.45, .1); set(WR, -.42, 2.45, .1); set(EL, .56, 1.95, 0); set(ER, -.56, 1.95, 0); }
     else if (this.item === 'stapler' || this.item === 'extinguisher') { set(WR, -.22, 1.45, .72); set(ER, -.36, 1.42, .34); }
-    else if (this.item === 'keyboard' || this.item === 'duck') { set(WR, -.62, 1.5, .3); set(ER, -.6, 1.3, 0); }
+    else if (this.item === 'keyboard' || this.item === 'duck' || this.item === 'mop') { set(WR, -.62, 1.5, .3); set(ER, -.6, 1.3, 0); }
     else if (this.item === 'lunch' || this.item === 'cactus') { set(WR, -.2, 1.35, .5); set(WL, .2, 1.35, .5); }
     if (this.atk > 0) {
       const t = 1 - this.atk;

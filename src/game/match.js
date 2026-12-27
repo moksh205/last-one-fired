@@ -11,7 +11,7 @@ import { R, pick, clamp, ord, shuffle } from './core/util.js';
 import { emit, snd, boom, big, beat, say, stamp, hud, roster, firedNews, watching, LINES } from './fx.js';
 import { clearLabels } from './labels.js';
 import { attack, land, dive, collide, things, hold, clearThings, hudWeapon } from './weapons.js';
-import { newBots, dress, colorOf } from './people/looks.js';
+import { newBots, dress, colorOf, shortName } from './people/looks.js';
 import { DAILY, dayNo } from './people/characters.js';
 import { RULES, MODES } from './modes/index.js';
 import { input } from './core/input.js';
@@ -29,7 +29,7 @@ const placeFor = wish => (Object.hasOwn(PLACES, wish) ? wish : anyPlace());
 
 function clean(state) {
   RULES[G.kind].clean?.();
-  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, begged: false, saved: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
+  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, begged: false, saved: false, settled: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
   G.stat = { by: {}, used: new Set(), coffee: 0 };
   clearThings(); clearLabels(); NET.ev = []; audio.tempo(1);
 }
@@ -97,7 +97,7 @@ export function fired(f) {
   if (f === S.me && !NET.role && !G.cup && G.kind === 'brawl' && G.state === 'play' && save.chutes > 0 && !G.saved) { G.saved = true; save.chutes--; store(); stamp(f, 'GOLDEN PARACHUTE!', 'gold'); sfx.coin(); dropBack(f); return; }
   f.place = living().length; const by = f.lastHitT < 6 && f.lastHit !== f ? f.lastHit : null, c = f.centre;
   hold(f, null); f.leave(); f.burnt = false; snd('fired', [f], 1, .4); snd('chute', null, .6); boom('paper', c.x, 1, c.z);
-  if (by) { by.kills++; if (by === S.me) G.stat.by[f.lastKind] = (G.stat.by[f.lastKind] || 0) + 1; }
+  if (by) { by.kills++; if (by === S.me) { save.fired = (save.fired || 0) + 1; store(); } if (by === S.me) G.stat.by[f.lastKind] = (G.stat.by[f.lastKind] || 0) + 1; }
   stamp(f, 'FIRED!', 'red', c.setY(1)); if (R() < .6) setTimeout(() => say(f, pick(LINES.fired)), 350);
   firedNews(by, f); emit('f', by ? seat(by) : -1, seat(f), f.place); settle();
 }
@@ -112,7 +112,7 @@ export function over(won, ending = '') {
 export function settle() {
   if (G.state !== 'play' || !RULES[G.kind].survive) return;
   const live = living(), people = live.filter(human), keep = keepCount();
-  if (live.length <= keep) { for (const f of live) { if (keep === 1) f.place = 1; f.cheer = 2; } if (live[0]) say(live[0], keep === 1 ? 'I keep my job!' : 'Still employed!'); over(live.includes(S.me)); }
+  if (live.length <= keep) { G.settled = true; for (const f of live) { if (keep === 1) f.place = 1; f.cheer = 2; } if (live[0]) say(live[0], keep === 1 ? 'I keep my job!' : 'Still employed!'); over(live.includes(S.me)); }
   else if (!people.length) over(false); else if (live.length === 2) beat(1.35);
 }
 
@@ -123,7 +123,7 @@ function stageDone() {
   if (!cup || cup.n === 3) return finish();
   const stays = f => (rule.through ? rule.through(f) : f.alive); for (const f of here()) if (!stays(f)) cup.out[seat(f)] = f.place;
   const left = here().filter(stays); if (!left.some(human) || (!NET.role && !stays(S.me))) return finish();
-  const next = cup.kinds[cup.n], rows = here().map(f => ({ s: seat(f), n: f === S.me && NET.role ? NET.self.name : f.name.split(',')[0], c: colorOf(f), p: f.place || 1, in: stays(f) })).sort((a, b) => b.in - a.in || a.p - b.p);
+  const next = cup.kinds[cup.n], rows = here().map(f => ({ s: seat(f), n: f === S.me && NET.role ? NET.self.name : shortName(f), c: colorOf(f), p: f.place || 1, in: stays(f) })).sort((a, b) => b.in - a.in || a.p - b.p);
   G.state = 'board'; G.wait = 4.6; showBoard({ n: cup.n, next, rows }); room.tellBoard({ n: cup.n, next, rows });
 }
 export function showBoard(b) {
@@ -179,7 +179,7 @@ export function tick(dt) {
     G.clock -= dt; const n = Math.ceil(G.clock / .8);
     if (n !== G.lastBeep && n < 4) { G.lastBeep = n; if (n > 0) { big(String(n)); snd('tick'); } else { big('CLOCK IN!'); snd('go'); G.state = 'play'; settle(); } }
   }
-  if (G.state === 'play' || (G.state === 'over' && !G.won && !G.frozen && rule.survive)) rule.tick(dt); else if (G.state === 'over' && G.ball) G.ball.step(dt);
+  if (G.state === 'play' || (G.state === 'over' && !G.won && !G.frozen && !G.settled && rule.survive)) rule.tick(dt); else if (G.state === 'over' && G.ball) G.ball.step(dt);
   if ((G.state === 'over' || G.state === 'board') && G.wait > 0) { G.wait -= dt; if (G.wait <= 0) { if (G.state === 'over') stageDone(); else return nextStage(); } }
 
   const mine = input();
@@ -195,7 +195,7 @@ export function tick(dt) {
     if (f.pend > 0) { f.pend -= dt; if (f.pend <= 0 && f.state === 'up') land(f); }
     const r = f.step(dt, world, inp, time);
     if (f.hop) { f.hop = false; snd('jump', [f], .8, .12); }
-    if (r === 'fell') { if (G.state === 'count' || G.state === 'board' || G.state === 'done') dropBack(f); else rule.fell(f); }
+    if (r === 'fell') { if (G.state === 'count' || G.state === 'board' || G.state === 'done' || (G.state === 'over' && G.settled)) dropBack(f); else rule.fell(f); } // winners who slip just drop back in
     if (f.state === 'out' && f.outT > 7) f.hide();
     if (f.stress > 0 && f.lastHitT > 2.5 && f.alive) f.stress = Math.max(0, f.stress - dt * 3.2);
     if (f.stress < 90) f.burnt = false; f.spray = Math.max(0, (f.spray || 0) - dt);

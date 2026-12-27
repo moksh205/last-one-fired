@@ -25,7 +25,7 @@ export function moveCamera(dt) {
   }
   const k = 1 - Math.exp(-dt * speed); eye.lerp(E, k); look.lerp(L, k); camera.position.copy(eye);
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.4); const s = G.shake * G.shake * .8; camera.position.x += (R() - .5) * s; camera.position.y += (R() - .5) * s; }
-  camera.lookAt(look);
+  camera.lookAt(look); camera.updateMatrixWorld(); // so name tags do not trail a frame behind
 }
 
 const ringGeo = new THREE.RingGeometry(.62, .82, 28).rotateX(-Math.PI / 2);

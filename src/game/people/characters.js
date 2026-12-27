@@ -96,6 +96,10 @@ export const CHARACTERS = {
     body: () => [[box(.24, .56, .05), W, [0, .04, .258]], [cyl(.38, .38, .13, 16), '#3b2616', [0, -.24, 0], [0, 0, 0], [1.02, 1, .8]], [box(.17, .15, .06), '#ffd84d', [0, -.24, .31]]],
     head: () => [[ball(.12, 12), INK, [.15, .05, .36], [0, 0, 0], [1.1, 1.2, .5]], [cap(.02, .74), INK, [0, .16, .3], [0, 0, 1.15], [1, 1, .6]], [cyl(.6, .56, .08, 20), '#241d3a', [0, .36, 0], [0, 0, 0], [1, 1, .74]], [ball(.36, 14), '#241d3a', [0, .42, 0], [0, 0, 0], [1.25, .82, .8]], ...both(s => [[ball(.14, 8), '#241d3a', [s * .52, .46, 0]]]), [cyl(.1, .1, .05, 14), '#ffd84d', [0, .52, .3], [1.35, 0, 0]]]
   },
+  alien: {
+    name: 'Remote Worker', rarity: 'epic', price: 360, style: 'none', skin: '#8ef0a8', shirt: '#c9d2ea', hands: '#8ef0a8', pants: '#5b5f7a', tie: '#8a4dff', face: false, eyes: false,
+    head: () => [...both(s => [[ball(.16, 14), INK, [s * .17, .04, .32], [0, s * .35, s * .45], [1, 1.45, .6]], [ball(.04, 8), W, [s * .19, .12, .43]], [cyl(.022, .022, .34, 7), '#8ef0a8', [s * .18, .52, 0], [0, 0, -s * .35]], [ball(.08, 9), '#ff4f9a', [s * .25, .7, 0]]]), ...smile(.37)]
+  },
   shark: {
     name: 'Shark Suit', rarity: 'epic', price: 380, noHat: true, style: 'short', shirt: '#6f9fd3', pants: '#6f9fd3', shoes: '#6f9fd3', plain: true,
     body: () => [belly('#f4f8fb', .32), [cone(.2, .5, 4), '#4f82ba', [0, .1, -.44], [-.9, .785, 0]]],
@@ -119,6 +123,11 @@ export const CHARACTERS = {
   gold: {
     name: 'Bonus Day', rarity: 'legendary', price: 600, shirt: '#ffc928', pants: '#d99a10', tie: '#241d3a', shoes: '#ffe57a', hands: '#ffe57a', skin: '#ffd84d', hair: '#ffae00',
     body: () => [[ball(.06, 7), W, [.22, .18, .22]], [box(.14, .12, .04), W, [.2, .12, .275]], [box(.3, .03, .04), '#fff2b8', [-.14, .2, .27], [0, 0, .5]]]
+  },
+  yeti: {
+    name: 'Server Room Yeti', rarity: 'legendary', price: 650, style: 'none', noHat: true, skin: '#bfe6ff', shirt: W, hands: '#bfe6ff', pants: W, shoes: '#bfe6ff', plain: true, bow: '#ff3d5a',
+    body: () => [belly('#e4f4ff', .32)],
+    head: () => [[ball(.47, 16), W, [0, .1, -.12]], ...[-2, -1, 0, 1, 2].map(i => [ball(.13, 9), W, [i * .15, .39 - Math.abs(i) * .05, .16]]), ...both(s => [[cone(.1, .32, 7), '#5fb8e8', [s * .36, .5, -.02], [0, 0, -s * .7]], [ball(.16, 10), W, [s * .34, -.2, .06]]])]
   },
   astro: {
     name: 'Space Intern', rarity: 'legendary', price: 700, noHat: true, style: 'short', plain: true, shirt: '#f4f6ff', hands: '#ff7a1a', pants: '#f4f6ff', shoes: '#ff7a1a', tie: '#f4f6ff',

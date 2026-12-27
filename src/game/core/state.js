@@ -5,7 +5,7 @@ import { save } from './save.js';
 export const G = {
   state: 'menu', // menu, shop, count, play, over, board, done
   kind: 'brawl', seed: 1, t: 0, ct: 0, clock: 0, wait: 0, won: false, total: 8, cup: null,
-  paused: false, frozen: false, begged: false, stop: 0, shake: 0, auto: false,
+  paused: false, frozen: false, begged: false, settled: false, stop: 0, shake: 0, auto: false,
   gust: 0, wind: [0, 0], lane: null, laneT: 0, dir: 1, ring: 0, stat: {}
 };
 // People and things on the floor. all[0] is you, except in a friend's room, where the host picks your seat.

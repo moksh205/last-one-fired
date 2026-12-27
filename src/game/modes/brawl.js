@@ -16,7 +16,7 @@ const SPOTS = [[1.2, 7.4], [-10.5, 6.8], [10.5, 6.8], [-11, -1.2], [11, -1.4], [
 export const brawl = {
   primary: 'hit', stress: true, survive: true, think: thinkBrawl, fell: fired,
   tip: ['<b>W A S D</b> move', '<b>Click</b> or <b>J</b> hit', '<b>Space</b> dive tackle', 'Every third punch knocks people down.'],
-  setup() { world.prepare(); Object.assign(G, { hz: 9, spawnT: 0, spare: 0, warned: false }); if (!world.remote) for (const k of ['stapler', 'keyboard', 'chair', 'lunch', 'coffee']) addItem(k); },
+  setup() { world.prepare(); Object.assign(G, { hz: 9, spawnT: 0, spare: 0, warned: false }); if (!world.remote) for (const k of ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'mop']) addItem(k); },
   spots() {
     const s = SPOTS.map(p => [...p]); if (world.key === 'boss') s[7] = [0, 1];
     return NET.live ? [0, 7, 3, 4, 1, 6, 2, 5].map(i => s[i]) : s;
@@ -24,7 +24,7 @@ export const brawl = {
   tick(dt) {
     G.t += here3() ? dt * 1.35 : dt; // the floor goes faster for a few people
     G.spawnT -= dt; hazard(dt);
-    if (G.spawnT <= 0) { G.spawnT = 2.6; if (S.items.length < 7) addItem(pick(['stapler', 'keyboard', 'keyboard', 'chair', 'chair', 'lunch', 'coffee', 'coffee', ...(NET.live || G.cup ? Object.keys(GUNS) : [...save.guns, ...save.guns])])); }
+    if (G.spawnT <= 0) { G.spawnT = 2.6; if (S.items.length < 7) addItem(pick(['stapler', 'keyboard', 'keyboard', 'chair', 'chair', 'lunch', 'coffee', 'coffee', 'mop', 'mop', ...(NET.live || G.cup ? Object.keys(GUNS) : [...save.guns, ...save.guns])])); }
     const d = DROPS[G.ring];
     if (d) {
       if (!G.warned && G.t > d[0]) { G.warned = true; world.warnRing(G.ring); snd('alarm'); big(['BUDGET CUTS!', 'DOWNSIZING!', 'MORE CUTS!', 'FINAL CUTS!'][G.ring], 'warn'); const f = pick(living().filter(q => q !== S.me)); if (f) say(f, pick(LINES.edge)); }

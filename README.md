@@ -1,6 +1,6 @@
 # Last One Fired
 
-A floppy office party game for the browser. Six modes, 25 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
+A floppy office party game for the browser. Six modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
 
 ## Put it online
 

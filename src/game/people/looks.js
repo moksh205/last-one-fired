@@ -27,7 +27,9 @@ export function dress(f, s, mine) {
   const bot = f.human ? null : BOTS[clamp(s.b | 0, 0, BOTS.length - 1)];
   const look = f.human ? lookOf(s.o, clamp(s.h | 0, 0, HATS_BY_LEVEL.length - 1), clamp(s.k | 0, 0, 7)) : s.o ? { ...lookOf(s.o, 0, (s.b | 0) % 8), id: 'c' + s.o + s.b } : bot;
   if (f.look.id !== look.id) f.restyle(look);
-  f.name = mine ? 'You' : f.human ? cleanName(s.n) || 'Guest' : bot.name;
+  f.name = mine ? cleanName(s.n || save.name) || 'You' : f.human ? cleanName(s.n) || 'Guest' : bot.name;
 }
 export const colorOf = f => (f.look.shirt === '#fdfcf8' ? '#ffffff' : f.look.shirt);
+// Bots are called things like "Gary, Sales". People keep their whole name.
+export const shortName = f => (f.human ? f.name : f.name.split(',')[0]);
 export const anyBot = () => pick(BOTS);

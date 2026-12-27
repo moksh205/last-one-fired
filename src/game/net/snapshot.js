@@ -1,5 +1,5 @@
 // One picture of the round, packed into about 1 KB, and the buttons friends send back.
-export const KINDS = ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'extinguisher', 'duck', 'cactus', 'staple'];
+export const KINDS = ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'extinguisher', 'duck', 'cactus', 'staple', 'mop'];
 export const STATES = ['count', 'play', 'over', 'board', 'done'];
 
 const buf = new ArrayBuffer(4096), dv = new DataView(buf);

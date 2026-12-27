@@ -51,7 +51,7 @@ export function thinkBrawl(f, dt) {
   if (f.stuck > .3) { b.side = b.side || (R() < .5 ? 1 : -1); const t = mx; mx = -mz * b.side + mx * .2; mz = t * b.side + mz * .2; if (f.stuck > .8) { f.stuck = 0; b.side = 0; } }
   out.x = mx; out.z = mz;
   if (e && e.alive && b.go && e.shield <= 0) {
-    const off = Math.abs(angDiff(Math.atan2(dx, dz), f.yaw)), rng = { stapler: 9.5, chair: 7.5, lunch: 8, cactus: 8, keyboard: 2.2, duck: 2.4, extinguisher: 4 }[f.item] || 1.65;
+    const off = Math.abs(angDiff(Math.atan2(dx, dz), f.yaw)), rng = { stapler: 9.5, chair: 7.5, lunch: 8, cactus: 8, keyboard: 2.2, duck: 2.4, mop: 2.6, extinguisher: 4 }[f.item] || 1.65;
     if (dist < rng && off < 1 && R() < dt * (f.item === 'extinguisher' ? 40 : f.item === 'stapler' ? 7 + (foe ? skill * 3 : 0) : foe ? 2.5 + skill * 5 : 4)) out.hit = true;
     if (dist > 2.2 && dist < 4.2 && off < .4 && f.grip > .9 && R() < dt * (foe ? .25 + skill * .4 : .5) && world.safe(f.pos.x + Math.sin(f.yaw) * 5.5, f.pos.z + Math.cos(f.yaw) * 5.5)) out.dive = true;
   }

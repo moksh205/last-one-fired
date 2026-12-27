@@ -70,7 +70,7 @@ function kickoff() {
   for (const f of here()) { const [x, z] = SPOTS[f.team][n[f.team]++ % 4], { kills } = f; hold(f, null); f.spawn(x, z, f.team ? -Math.PI / 2 : Math.PI / 2); f.kills = kills; f.shield = .6; }
 }
 function scored(team) {
-  const b = G.ball, p = b.pos, f = b.last; b.live = false; b.mesh.visible = false; G.score[team]++; G.pauseT = 2.2;
+  const b = G.ball, p = b.pos, f = b.last; b.live = false; b.mesh.visible = false; if (G.state !== 'play') return; G.score[team]++; // too late after full time G.pauseT = 2.2;
   boom('party', p.x, 1.6, p.z); boom('party', p.x * .9, 2.4, p.z); big('GOAL!', 'good'); snd('win'); shake(.6);
   note(`${TEAMS[team][0]} scores! ${G.score[0]} : ${G.score[1]}`); if (f?.alive && f.team === team) { f.kills++; say(f, pick(LINES.goal)); }
   for (const q of here()) if (q.team === team) q.cheer = 2;
