@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 let state = {
   screen: 'menu', // menu, modes, shop, room, hud, ask, end, stop
   join: null, // the "Play with friends" box: { msg, wait, code } or null
+  relay: '', // on, off or bad: can friends join from another internet?
   view: { w: 0, h: 0, side: false, tall: false, short: false, tiny: false },
   save: null, // copy of the saved progress
   hud: { kind: 'brawl', left: 8, faces: [], weapon: 'Fists', ammo: 'no weapon', spec: '', primary: 'hit', stress: true, online: false },

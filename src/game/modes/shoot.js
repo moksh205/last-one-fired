@@ -11,7 +11,7 @@ const SPOTS = [[1.2, 7.4], [-10.5, 6.8], [10.5, 6.8], [-11, -1.2], [11, -1.4], [
 const OVERTIME = 90; // after this many seconds stress climbs by itself, so every round ends
 
 export const shoot = {
-  primary: 'shoot', fpp: true, stress: true, survive: true, fell: fired,
+  primary: 'shoot', fpp: true, loose: true, stress: true, survive: true, fell: fired,
   tip: ['<b>W A S D</b> move, <b>mouse</b> aim', '<b>Click</b> shoot, <b>Space</b> jump', 'Full stress gets you fired. Coffee calms you down.'],
   setup() { world.prepare(); Object.assign(G, { spawnT: 4, late: false }); if (!world.remote) for (let i = 0; i < 3; i++) addItem('coffee'); },
   spots: () => SPOTS.map(p => [...p]),

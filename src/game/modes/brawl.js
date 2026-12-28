@@ -5,7 +5,7 @@ import { G, S, NET, living, tough } from '../core/state.js';
 import { save } from '../core/save.js';
 import { R, pick } from '../core/util.js';
 import { snd, big, shake, say, gustBits, LINES } from '../fx.js';
-import { addItem, hurt } from '../weapons.js';
+import { addItem, hurt, hold } from '../weapons.js';
 import { thinkBrawl } from '../bots.js';
 import { GUNS } from '../people/characters.js';
 import { fired } from '../match.js';
@@ -14,7 +14,7 @@ const DROPS = [[21, 26], [42, 46], [60, 64], [76, 80]];
 const SPOTS = [[1.2, 7.4], [-10.5, 6.8], [10.5, 6.8], [-11, -1.2], [11, -1.4], [-10.5, -7], [10.5, -7], [-1.2, -7.6]];
 
 export const brawl = {
-  primary: 'hit', stress: true, survive: true, think: thinkBrawl, fell: fired,
+  primary: 'hit', stress: true, survive: true, loose: true, think: thinkBrawl, fell: fired,
   tip: ['<b>W A S D</b> move', '<b>Click</b> or <b>J</b> hit', '<b>Space</b> dive tackle', 'Every third punch knocks people down.'],
   setup() { world.prepare(); Object.assign(G, { hz: 9, spawnT: 0, spare: 0, warned: false }); if (!world.remote) for (const k of ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'mop']) addItem(k); },
   spots() {
@@ -34,6 +34,16 @@ export const brawl = {
       const s = world.tiles.filter(t => t.state === SOLID).sort((a, b) => Math.hypot(b.x, b.z) - Math.hypot(a.x, a.z));
       if (s.length > 1) { const t = s[(R() * Math.min(4, s.length)) | 0]; t.state = WARN; t.t = 0; }
     }
+  }
+};
+// Duck Fight: the same roof, but the only thing to pick up is the giant duck you start with.
+export const duck = {
+  ...brawl,
+  tip: ['<b>W A S D</b> move', '<b>Click</b> or <b>J</b> swing your duck', '<b>Space</b> dive tackle', 'Lose your duck and a new one turns up.'],
+  setup() { world.prepare(); Object.assign(G, { hz: 9, spawnT: 1e9, spare: 0, warned: false }); },
+  frame() {
+    if (world.remote) return;
+    for (const f of S.all) if (f.alive && !f.empty && f.state === 'up' && f.item !== 'duck') hold(f, 'duck');
   }
 };
 const here3 = () => (NET.live || G.cup) && G.total <= 3;

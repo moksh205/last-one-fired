@@ -10,7 +10,7 @@ const INK = '#33245f', TAU = Math.PI * 2;
 const wave = (t, speed, phase) => Math.sin(t * speed + phase);
 
 export class Course {
-  constructor(scene, seed, sections = 5) {
+  constructor(scene, seed, sections = 8) {
     this.scene = scene; this.rnd = seeded(seed);
     this.pieces = []; this.hazards = []; this.stops = []; this.meshes = []; this.parts = []; this.tall = [];
     this.z = 9; this.y = 0; this.t = 0; this.paletteAt = (this.rnd() * COLORS.length) | 0;
@@ -20,7 +20,7 @@ export class Course {
     this.sign(0, -4.6, 'GO!', '#2ed16b'); this.flush();
 
     const all = ['cabinets', 'bars', 'hammers', 'pads', 'belts', 'donuts', 'drawers', 'blinkers'];
-    this.list = shuffle(all, this.rnd).slice(0, sections);
+    this.list = Array.isArray(sections) ? sections : shuffle(all, this.rnd).slice(0, sections); // a number, or the exact list
     for (const name of this.list) { this.next(); this[name](); this.flush(); this.rest(); }
 
     // Finish.

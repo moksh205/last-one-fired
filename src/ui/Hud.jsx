@@ -18,7 +18,7 @@ function Count() {
   if (kind === 'ball') return null;
   return (
     <div className="topl card">
-      {kind === 'race' ? <p><span className="d">{info?.rank ? ord(info.rank) : '–'}</span>of {info?.total || faces.length}</p> : <p><span className="d">{left}</span>still employed</p>}
+      {kind === 'race' || kind === 'hill' ? <p><span className="d">{info?.rank ? ord(info.rank) : '–'}</span>of {info?.total || faces.length}</p> : <p><span className="d">{left}</span>still employed</p>}
       <div id="faces">{faces.map((f, i) => <i key={i} className={f.out ? 'x' : f.done ? 'ok' : ''} style={{ background: f.color }} />)}</div>
       {stage > 0 && <small>Round {stage} of 3</small>}
     </div>
@@ -29,7 +29,7 @@ function Middle() {
   const { kind, weapon, ammo, stress } = useUi(s => s.hud), info = useUi(s => s.info);
   if (stress) return <div className="botm card"><div><span className="d">{weapon}</span><span>{ammo}</span></div><div className="st"><span>Stress</span><span ref={bind('stressNumber')}>0%</span></div><span className="bar"><i ref={bind('stress')} /></span></div>;
   if (!info) return null;
-  if (kind === 'race') return <div className="goal card track">{info.dots?.map(d => <i key={d.id} className={d.me ? 'me' : ''} style={{ left: d.at * 100 + '%', background: d.color }} />)}<b className="flag" />{info.limit > 0 && <span className="limit">{info.limit}s left</span>}</div>;
+  if (kind === 'race' || kind === 'hill') return <div className="goal card track">{info.dots?.map(d => <i key={d.id} className={d.me ? 'me' : ''} style={{ left: d.at * 100 + '%', background: d.color }} />)}<b className="flag" />{info.limit > 0 && <span className="limit">{info.limit}s left</span>}</div>;
   if (kind === 'says') return <div className="goal card call"><span className="d"><i style={{ background: info.call.color }} />{info.call.text}</span><span className="bar"><i style={{ width: info.left * 100 + '%', background: info.call.color }} /></span></div>;
   if (kind === 'ball') return <div className="goal score">{[0, 1].map(t => <b key={t} className="d" style={{ background: TEAMS[t][1], order: t * 2 }}>{info.score[t]}{info.team === t && <small>You</small>}</b>)}<span className="card d" style={{ order: 1 }}>{info.last ? 'Last goal' : clock(info.left)}</span></div>;
   return <div className="goal card small"><span className="d">{info.text}</span></div>;

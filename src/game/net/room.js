@@ -1,5 +1,6 @@
 // Playing with friends: making a room, joining one, and what the host and the friends tell each other.
 import { Host, Guest, MAX } from './peer.js';
+import { findRelay } from './relay.js';
 import { cleanCode, cleanName } from './text.js';
 import { pack, unpackKeys, KINDS, STATES } from './snapshot.js';
 import { startWatching, picture, stopWatching } from './watch.js';
@@ -20,7 +21,7 @@ import { advance } from '../loop.js';
 
 const WHY = {
   missing: 'No room has that code. Check it, or ask your friend for a new one.', full: 'That room is full. Eight people is the limit.',
-  version: 'You and your friend have different versions. Both of you should refresh the page.', blocked: 'I found the room, but your two networks would not connect. Try other Wi-Fi or mobile data.',
+  version: 'You and your friend have different versions. Both of you should refresh the page.', blocked: 'I found the room, but could not connect to it. Press Join room again. If it still fails, use the same Wi-Fi as your friend.',
   closed: 'The room closed. Ask your friend for a new code.', 'browser-incompatible': 'This browser can’t play online. Try Chrome, Edge, Firefox or Safari.', slow: 'I can’t reach the room service. Check your internet, then try again.'
 };
 const PLACE_KEYS = ['auto', ...Object.keys(PLACES)], WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -28,7 +29,7 @@ export const players = () => [NET.self, ...NET.host.guests].slice(0, MAX);
 
 /* ---------- The "Play with friends" box ---------- */
 const busy = (msg, wait = false) => setUi({ join: { ...getUi().join, msg, wait } });
-export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); }
+export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); findRelay().then(r => setUi({ relay: r.state })); }
 export function closeJoin() { sfx.click(); setUi({ join: null }); if (NET.role && !NET.list.length) leaveRoom(); }
 function useName(name) {
   const n = cleanName(name); if (!n) { busy('Type your name first.'); return false; }
@@ -106,7 +107,7 @@ export function tellFriends() { // 30 pictures a second to every friend in the r
       stress: Math.ceil(f.stress), item: f.item ? KINDS.indexOf(f.item) + 1 : 0, ammo: f.ammo, kills: f.kills, cd: Math.round((f.diveCd / 1.7) * 100), n: f.guest?.n || 0, yaw: f.yaw, p: f.p, pos: f.pos, vel: f.vel, kick: f.kick
     })),
     tiles: world.tiles.map(t => (t.state === FALLING && t.t <= 0 ? WARN : t.state)), panes: world.panes.map(p => p.ok),
-    brawl: G.kind !== 'brawl' && !RULES[G.kind].fpp ? null : { // things lying around and flying
+    brawl: !RULES[G.kind].loose ? null : { // things lying around and flying
       gust: G.gust > 0 ? 1 + WAYS.findIndex(w => w[0] === G.wind[0] && w[1] === G.wind[1]) : 0, lane: G.laneT > 0 ? (G.lane < 0 ? 1 : 2) : 0, car: { on: c.visible, x: c.position.x, y: c.position.y, z: c.position.z, dir: G.dir },
       props: world.props.map((p, i) => ({ ...pos(p.mesh), i, y: p.gone ? -50 : p.pos.y, moved: p.gone || p.pos.y !== 0 || Math.hypot(p.pos.x - p.hx, p.pos.z - p.hz) > .02 })).filter(p => p.moved).slice(0, 16),
       items: S.items.slice(0, 16).map(i => ({ id: i.id, k: KINDS.indexOf(i.kind), x: i.x, z: i.z })), shots: S.shots.slice(-40).map(s => ({ ...pos(s.m), id: s.id, k: KINDS.indexOf(s.kind) })), stinks: S.stinks.slice(-12)

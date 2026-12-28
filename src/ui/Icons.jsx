@@ -24,6 +24,8 @@ export function ModeIcon({ kind }) {
     case 'ball': return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#fff" /><path d="M12 7.200l4.500 3.300-1.700 5.300H9.200l-1.700-5.300z" fill="var(--ink)" /><path d="M12 7.200V3M16.500 10.500l4-1.500M14.800 15.800l2.600 3.500M9.200 15.800l-2.600 3.500M7.500 10.500l-4-1.500" stroke="var(--ink)" strokeWidth="1.800" /></svg>;
     case 'cup': return <Solid><path d="M6 3h12v6a6 6 0 0 1-12 0z" /><path d="M6 5H2.800c0 4 1.500 6 4.200 6M18 5h3.200c0 4-1.500 6-4.200 6" fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" /><rect x="10.600" y="14" width="2.800" height="4" /><rect x="6.500" y="17.500" width="11" height="3.700" rx="1.500" /></Solid>;
     case 'shoot': return <Aim />;
+    case 'duck': return <Solid><path d="M14 3.500a4.500 4.500 0 0 1 4.500 4.500l3.500 1.500-3.700 1.300c-.3.8-.8 1.400-1.500 1.900 2 .9 3.200 2.300 3.200 4.100 0 2.800-3.600 4.700-8.500 4.700S3 19.400 3 15.500V11c2 1.700 4 2.300 6.500 1.900A4.500 4.500 0 0 1 14 3.500z" /></Solid>;
+    case 'hill': return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500" fill="none" stroke="#fff" strokeWidth="6" /></svg>;
     default: return <Fist />;
   }
 }

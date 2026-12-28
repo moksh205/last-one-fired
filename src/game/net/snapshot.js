@@ -9,14 +9,15 @@ const u16 = n => { dv.setUint16(o, n & 65535); o += 2; };
 const i16 = n => { dv.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(n)))); o += 2; };
 const m = n => i16(n * 200); // metres
 const v = n => i16(n * 500); // speed
+const FAR = 100, z = n => m(n + FAR); // the race course runs a long way towards -z
 const a = n => i16(Math.atan2(Math.sin(n), Math.cos(n)) * 10000); // angle
 
 export function pack(s) {
   o = 0; u8(1); u8(s.round); dv.setUint32(o, s.t >>> 0); o += 4; u8(s.state); u16(s.ct * 100); u8(s.ex[0]); u8(s.ex[1]); u16(s.ex[2]); u8((s.grid ? 1 : 0) | (s.ball ? 2 : 0) | (s.brawl ? 4 : 0));
   for (const f of s.f) {
     u8(f.s | (f.fl << 2)); if (f.s === 3) continue;
-    u8(f.stress); u8(f.item); u8(f.ammo); u8(f.kills); u8(f.cd); a(f.yaw); for (let i = 0; i < 39; i++) m(f.p[i]);
-    if (f.fl & 16) { u16(f.n); m(f.pos.x); m(f.pos.y); m(f.pos.z); v(f.vel.x); v(f.vel.y); v(f.vel.z); v(f.kick.x); v(f.kick.z); }
+    u8(f.stress); u8(f.item); u8(f.ammo); u8(f.kills); u8(f.cd); a(f.yaw); for (let i = 0; i < 39; i++) (i % 3 === 2 ? z : m)(f.p[i]);
+    if (f.fl & 16) { u16(f.n); m(f.pos.x); m(f.pos.y); z(f.pos.z); v(f.vel.x); v(f.vel.y); v(f.vel.z); v(f.kick.x); v(f.kick.z); }
   }
   if (s.grid) {
     for (let i = 0; i < 140; i += 4) u8(s.tiles[i] | (s.tiles[i + 1] << 2) | (s.tiles[i + 2] << 4) | (s.tiles[i + 3] << 6));
@@ -42,8 +43,8 @@ export function unpack(b) {
     for (let i = 0; i < 8; i++) {
       const q = r8(), f = { s: q & 3, fl: q >> 2 };
       if (f.s !== 3) {
-        f.stress = r8(); f.item = r8(); f.ammo = r8(); f.kills = r8(); f.cd = r8(); f.yaw = ra(); f.p = new Float32Array(39); for (let j = 0; j < 39; j++) f.p[j] = rm();
-        if (f.fl & 16) f.own = { n: r16(), pos: [rm(), rm(), rm()], vel: [rv(), rv(), rv()], kick: [rv(), rv()] };
+        f.stress = r8(); f.item = r8(); f.ammo = r8(); f.kills = r8(); f.cd = r8(); f.yaw = ra(); f.p = new Float32Array(39); for (let j = 0; j < 39; j++) f.p[j] = rm() - (j % 3 === 2 ? FAR : 0);
+        if (f.fl & 16) f.own = { n: r16(), pos: [rm(), rm(), rm() - FAR], vel: [rv(), rv(), rv()], kick: [rv(), rv()] };
       }
       s.f.push(f);
     }

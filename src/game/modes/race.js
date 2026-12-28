@@ -16,7 +16,7 @@ const order = () => runners().sort((a, b) => (a.done && b.done ? a.place - b.pla
 export const race = {
   primary: 'jump', jump: true, think: thinkRace,
   tip: ['<b>W A S D</b> move', '<b>Space</b> jump', '<b>J</b> or <b>click</b> dive', 'Dive in the air to reach further.'],
-  setup() { world.prepare({ course: new Course(scene, G.seed, G.cup ? 4 : 5) }); G.finished = 0; G.limit = 0; },
+  setup() { world.prepare({ course: new Course(scene, G.seed, G.cup ? 6 : 8) }); G.finished = 0; G.limit = 0; },
   spots: () => SPOTS.map(([x, z]) => [x, z, Math.PI]),
   frame() { world.course?.update(G.ct); },
   tick(dt) {
@@ -31,7 +31,7 @@ export const race = {
     const people = runners().filter(f => f.human), first = !G.cup && G.finished > 0;
     if (first && !G.limit) { G.limit = 30; if (people.some(f => !f.done)) note('30 seconds left'); }
     if (G.limit) { G.limit -= dt; const n = Math.ceil(G.limit); if (n <= 5 && n > 0 && n !== G.lastTick) { G.lastTick = n; big(String(n), 'warn'); snd('tick'); } }
-    if (people.every(f => f.done) || (G.cup && G.finished >= keepCount()) || (first && G.limit <= 0) || G.t > 170) over(S.me.done && S.me.place <= keepCount());
+    if (people.every(f => f.done) || (G.cup && G.finished >= keepCount()) || (first && G.limit <= 0) || G.t > 280) over(S.me.done && S.me.place <= keepCount());
   },
   // Everyone still running is placed by how far they got.
   rank() { let n = G.finished; for (const f of order()) if (!f.done) f.place = ++n; },
@@ -47,6 +47,13 @@ export const race = {
   extra: () => [G.finished, 0, Math.max(0, G.limit) * 100],
   readExtra([a, , c]) { G.finished = a; G.limit = c / 100; },
   view(L, E, me, tall) { const { x, z } = me.centre, y = me.alive ? me.base || 0 : 0; L.set(x * .72, y + 1, z - 5.6); E.set(x * .66, y + 8.6 * tall, z + 9.8 * tall); world.focus(0, y, z - 7); world.course.clearView(z); }
+};
+
+// Donut Hill: a race that keeps going up, with three ramps of rolling donuts.
+export const hill = {
+  ...race,
+  tip: ['<b>W A S D</b> move', '<b>Space</b> jump', '<b>J</b> or <b>click</b> dive', 'Pick a gap between the donuts and go.'],
+  setup() { world.prepare({ course: new Course(scene, G.seed, ['donuts', 'bars', 'donuts', 'hammers', 'donuts']) }); G.finished = 0; G.limit = 0; }
 };
 
 export function finish(f) {

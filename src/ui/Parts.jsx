@@ -23,12 +23,15 @@ export function SoundOptions() {
   </>;
 }
 
+// A picture of the mode, taken in the game, with its sign in the corner.
+export const ModeArt = ({ kind }) => <span className="shot"><img src={`${import.meta.env.BASE_URL}modes/${kind}.jpg`} alt="" /><i><ModeIcon kind={kind} /></i></span>;
+
 // Shows the chosen mode. Tapping it opens the list of modes.
 export function ModeCard({ kind, place, locked }) {
   const m = MODES[kind];
   return (
-    <button className={`mode ${m.color}`} onClick={openModes} disabled={locked}>
-      <span className="pic"><ModeIcon kind={kind} /></span>
+    <button className={`mode wide ${m.color}`} onClick={openModes} disabled={locked}>
+      <ModeArt kind={kind} />
       <span className="txt"><b className="d">{m.name}</b><small>{placeInfo(place).name}</small></span>
       {!locked && <span className="go"><Right /></span>}
     </button>

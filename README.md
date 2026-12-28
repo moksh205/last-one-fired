@@ -1,6 +1,6 @@
 # Last One Fired
 
-A floppy office party game for the browser. Seven modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
+A floppy office party game for the browser. Nine modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
 
 ## Put it online
 
@@ -31,6 +31,7 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 | `src/game/people` | Characters, hats and how a floppy body moves |
 | `src/game/world` | Places, furniture and the race course |
 | `src/game/net` | Online rooms |
+| `src/relay.js` | The two values for the free relay |
 | `src/game/core` | Saving, sound, controls and the 3D stage |
 | `src/game/bots.js` | How the bots think |
 | `src/game/match.js` | A round from start to finish |
@@ -46,6 +47,22 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 
 ## Online rooms
 
-There is no game server to pay for. The person who makes the room runs the round in their browser, and friends connect to it directly. The free [PeerJS](https://peerjs.com) service only introduces the browsers to each other, using the room code. People in a room can see each other's internet address, so share codes only with people you know.
+There is no game server to pay for. The person who makes the room runs the round in their browser, and friends connect to it. The free [PeerJS](https://peerjs.com) service introduces the browsers to each other, using the room code.
+
+### Play with friends on different internet
+
+On the same Wi-Fi, browsers can connect directly. From another home or on mobile data they usually can't, so the game needs a relay in the middle. It is free and needs no bank card:
+
+1. Make a free account at [dashboard.metered.ca/signup](https://dashboard.metered.ca/signup?tool=turnserver) and give your app a name.
+2. Open **TURN Server**, then **Credentials**, and press **Create Credential** (some accounts show **Add Credential**).
+3. On the new row press **Get credential**, then **Show API Key**.
+4. Open `src/relay.js` and paste the app name and the API key between the quotes. Save.
+5. Upload the change to GitHub and wait for Vercel to finish.
+
+To check it, press **Play with friends** in the game. The line at the bottom should say "Friends can join from any internet."
+
+The API key is made for web pages, so it may be public. Never put the **Secret Key** in the project. If the free relay traffic for the month runs out, rooms go back to working mostly on the same Wi-Fi.
+
+People in a room can see each other's internet address, so share codes only with people you know.
 
 This game was made with AI help.

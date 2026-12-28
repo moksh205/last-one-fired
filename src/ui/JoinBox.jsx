@@ -3,9 +3,12 @@ import { useUi } from '../game/core/store.js';
 import { closeJoin, makeRoom, joinRoom } from '../game/index.js';
 import { cleanCode } from '../game/net/text.js';
 
+// How far away your friends can be. An empty relay key shows here, so you can see if it works.
+const REACH = { on: 'Friends can join from any internet. ', off: 'The relay is not set up, so use the same Wi-Fi. ', bad: 'The relay does not answer, so use the same Wi-Fi. ' };
+
 // Your name, then make a room or join one. It stays upright on phones, because the keyboard does too.
 export default function JoinBox() {
-  const join = useUi(s => s.join), saved = useUi(s => s.save.name), [name, setName] = useState(saved), [code, setCode] = useState(join.code), nameBox = useRef(null), joinButton = useRef(null);
+  const join = useUi(s => s.join), relay = useUi(s => s.relay), saved = useUi(s => s.save.name), [name, setName] = useState(saved), [code, setCode] = useState(join.code), nameBox = useRef(null), joinButton = useRef(null);
   useEffect(() => { if (matchMedia('(pointer:coarse)').matches) return; (name ? (code.length === 5 ? joinButton : null) : nameBox)?.current?.focus(); }, []);
   return (
     <div className="veil" id="net">
@@ -21,7 +24,7 @@ export default function JoinBox() {
           </form>
         </div>
         <button className="b" id="joinBack" onClick={closeJoin}>Back</button>
-        <small>People in a room connect to each other directly, so share the code only with people you know.</small>
+        <small>{REACH[relay]}Share the code only with people you know.</small>
       </div>
     </div>
   );

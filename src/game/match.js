@@ -149,7 +149,7 @@ const PTS = [0, 100, 65, 50, 40, 30, 22, 16, 10], PAY = [0, 40, 25, 18, 14, 10, 
 export const daily = () => DAILY[dayNo() % DAILY.length], didDaily = () => save.dayDone === dayNo();
 // rows: everybody in the room, after an online round.
 export function results({ won, place, total, ending = '', rows = null }) {
-  const cup = G.cup, team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : G.kind === 'brawl' || G.kind === 'shoot' ? 1 : .85, before = save.xp, oldLevel = level();
+  const cup = G.cup, team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
   const pts = Math.round((PTS[place] || 10) * size * worth), extra = team ? 20 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * 5;
   save.xp += gain; save.rounds++; if (won) save.wins++;
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
@@ -158,11 +158,11 @@ export function results({ won, place, total, ending = '', rows = null }) {
   save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
   if (up) { save.hat = now.level; sfx.win(); }
   store();
-  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!' };
+  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!' };
   setUi({ screen: 'end', stop: false, end: {
-    won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : G.kind === 'race' && !cup ? `${ord(place)} place` : 'You’re fired',
+    won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : (G.kind === 'race' || G.kind === 'hill') && !cup ? `${ord(place)} place` : 'You’re fired',
     text: ending || (won ? 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || G.kind === 'brawl' || G.kind === 'shoot' || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
+    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
     job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
   } });
 }

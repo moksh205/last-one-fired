@@ -1,12 +1,13 @@
 // Online rooms. The person who makes the room runs the round in their browser; friends send their
 // buttons and get back pictures of the round 30 times a second. PeerJS' free server only introduces
-// the browsers to each other. After that they talk directly.
+// the browsers to each other. After that they talk directly, or through the relay (relay.js).
 import { Peer } from 'peerjs';
 import { newCode, cleanName } from './text.js';
+import { findRelay } from './relay.js';
 
 const PRE = 'last-one-fired-v5-';
-export const VERSION = 8, MAX = 8;
-const options = () => ({ debug: 0, ...(window.__lofPeer || {}) }); // __lofPeer: a test server
+export const VERSION = 10, MAX = 8;
+const options = async () => ({ debug: 0, config: { iceServers: (await findRelay()).list, sdpSemantics: 'unified-plan' }, ...(window.__lofPeer || {}) }); // __lofPeer: a test server
 
 // Text messages can arrive out of order, so each has a number and waits for its turn.
 class Link {
@@ -28,10 +29,11 @@ class Link {
 
 export class Host {
   constructor(on) { this.on = on; this.guests = []; this.ids = 1; }
-  open(tries = 4) {
+  async open(tries = 4) {
+    const how = await options();
     return new Promise((ok, no) => {
       this.code = newCode();
-      const p = this.peer = new Peer(PRE + this.code, options()); let done = false;
+      const p = this.peer = new Peer(PRE + this.code, how); let done = false;
       const t = setTimeout(() => { if (!done) { done = true; p.destroy(); no(new Error('slow')); } }, 12000);
       p.on('open', () => { done = true; clearTimeout(t); this.beat = setInterval(() => this.check(), 2000); ok(this.code); });
       p.on('error', e => { if (!done && e.type === 'unavailable-id' && tries) { done = true; clearTimeout(t); p.destroy(); this.open(tries - 1).then(ok, no); } else if (!done) { done = true; clearTimeout(t); p.destroy(); no(e); } });
@@ -48,7 +50,7 @@ export class Host {
       } else if (g.in && m.t === 'bye') this.drop(g);
     }, b => { if (g.in) this.on.input(g, b); });
     conn.on('close', () => this.drop(g)); conn.on('error', () => this.drop(g));
-    setTimeout(() => { if (!g.in) g.link.close(); }, 15000);
+    setTimeout(() => { if (!g.in) g.link.close(); }, 30000);
   }
   drop(g) { if (!g.in) return; g.in = false; this.guests = this.guests.filter(x => x !== g); g.link.close(); this.on.leave(g); }
   check() { const now = performance.now(); for (const g of [...this.guests]) if (now - g.link.heard > 12000) this.drop(g); else g.link.say({ t: 'p' }); }
@@ -59,11 +61,12 @@ export class Host {
 
 export class Guest {
   constructor(on) { this.on = on; }
-  join(code, hi) {
+  async join(code, hi) {
+    const how = await options(); if (this.gone) throw new Error('closed');
     return new Promise((ok, no) => {
-      const p = this.peer = new Peer(options()); let done = false;
-      const fail = w => { if (done) return; done = true; clearTimeout(t); this.close(); no(new Error(w)); }, t = setTimeout(() => fail(this.met ? 'blocked' : 'slow'), 20000);
-      p.on('error', e => { if (!done) fail(e.type === 'peer-unavailable' ? 'missing' : e.type || 'error'); });
+      const p = this.peer = new Peer(how); let done = false;
+      const fail = w => { if (done) return; done = true; clearTimeout(t); this.close(); no(new Error(w)); }, t = setTimeout(() => fail(this.met ? 'blocked' : 'slow'), 28000);
+      p.on('error', e => { if (!done) fail(e.type === 'peer-unavailable' ? 'missing' : e.type === 'negotiation-failed' ? 'blocked' : e.type || 'error'); });
       p.on('open', () => {
         this.met = true; const c = p.connect(PRE + code, { reliable: false, serialization: 'raw' });
         this.link = new Link(c, m => { if (m.t === 'p') return; if (m.t === 'no') return fail(m.why); if (m.t === 'lobby' && !done) { done = true; clearTimeout(t); this.beat = setInterval(() => { this.link.say({ t: 'p' }); if (performance.now() - this.link.heard > 12000) this.lost(); }, 2000); ok(); } this.on.text(m); }, b => this.on.data(b));

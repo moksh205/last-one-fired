@@ -2,14 +2,14 @@
 //   jump: the big button jumps instead of hitting. stress: hits build up stress.
 //   survive: the last one standing wins.
 //   fpp: seen through your own eyes, with mouse or thumb aiming.
-import { brawl } from './brawl.js';
-import { race } from './race.js';
+import { brawl, duck } from './brawl.js';
+import { race, hill } from './race.js';
 import { says } from './says.js';
 import { floor } from './floor.js';
 import { ball } from './football.js';
 import { shoot } from './shoot.js';
 
-export const RULES = { brawl, race, says, floor, ball, shoot };
+export const RULES = { brawl, race, says, floor, ball, shoot, duck, hill };
 export const MODES = {
   brawl: { name: 'Last One Fired', text: 'Knock everyone off the building.', color: 'red', icon: 'fist' },
   race: { name: 'Rush Hour', text: 'Race over the obstacles and clock out first.', color: 'blue', icon: 'flag' },
@@ -17,6 +17,8 @@ export const MODES = {
   floor: { name: 'Shaky Floor', text: 'Tiles fall after you step on them. Keep moving.', color: 'orange', icon: 'tiles' },
   ball: { name: 'Office Football', text: 'Two teams, one giant ball. Three goals win.', color: 'green', icon: 'ball' },
   shoot: { name: 'Staple Shootout', text: 'First person. Staple everyone out of a job.', color: 'yel', icon: 'aim' },
+  duck: { name: 'Duck Fight', text: 'Everyone gets a giant duck. Bonk them off.', color: 'orange', icon: 'duck' },
+  hill: { name: 'Donut Hill', text: 'Race uphill while giant donuts roll at you.', color: 'pink', icon: 'donut' },
   cup: { name: 'Full Shift', text: 'Three rounds. The slowest get fired after each one.', color: 'purple', icon: 'cup' }
 };
 export const KINDS_OF_PLAY = Object.keys(MODES);
