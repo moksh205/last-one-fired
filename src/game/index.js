@@ -19,6 +19,9 @@ import { safeKind, RULES } from './modes/index.js';
 import { cleanName } from './net/text.js';
 import { watchState } from './net/watch.js';
 import { bits } from './core/stage3d.js';
+import { setTheme } from './core/theme.js';
+import { listenSpin, nudge, faceFront } from './core/spin.js';
+import { dressUp } from './people/costumes.js';
 
 let started = false;
 export function boot(canvasBox, labelBox) {
@@ -26,8 +29,8 @@ export function boot(canvasBox, labelBox) {
   if (!started) S.all = [lookOf(), ...BOTS.slice(0, 7)].map(l => new Fighter(stage.scene, l));
   mountLabels(labelBox); if (started) return; started = true;
   S.me = S.all[0]; for (const k of FREE) if (!save.own.includes(k)) save.own.push(k); save.kind = safeKind(save.kind); store();
-  audio.mix(save.music, save.effects); match.openMenu(); moveCamera(9);
-  listen({ pause, sound: toggleSound });
+  audio.mix(save.music, save.effects); setTheme(RULES[save.kind]?.theme); match.openMenu(); moveCamera(9);
+  listen({ pause, sound: toggleSound }); listenSpin(canvasBox);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play' && !G.paused && !NET.role) pause(); else audio.pause(true); } else if (!G.paused) audio.pause(false); });
   startLoop(); room.fromLink();
   if (/dev/.test(location.hash)) window.__lof = { G, S, NET, save, match, room, stage, world: stage.world, advance, getUi, setUi, RULES, watchState, Fighter, lookOf, CHARACTERS };
@@ -38,7 +41,7 @@ export const play = () => match.startRound();
 export function toggleSound() { save.sound = !save.sound; audio.set(save.sound); store(); }
 export function openModes() { sfx.click(); setUi({ modes: true }); }
 export function closeModes() { sfx.click(); setUi({ modes: false }); }
-export function pickMode(kind) { if (NET.role) room.changeRoom({ kind }); else { sfx.click(); save.kind = safeKind(kind); store(); } setUi({ modes: false }); }
+export function pickMode(kind) { if (NET.role) room.changeRoom({ kind }); else { sfx.click(); save.kind = safeKind(kind); store(); match.newLook(); } setUi({ modes: false }); }
 const SPOTS = ['auto', ...Object.keys(PLACES)];
 export function turnPlace(d) { if (NET.role) return room.changeRoom({ turn: d }); sfx.click(); save.place = SPOTS[(SPOTS.indexOf(save.place) + d + SPOTS.length) % SPOTS.length]; store(); match.backdrop(save.place); }
 export const placeInfo = key => (Object.hasOwn(PLACES, key) ? { name: PLACES[key].name, text: PLACES[key].danger } : { name: 'Surprise me', text: 'A random place each round' });
@@ -66,15 +69,16 @@ export const click = () => sfx.click();
 export const { toggleFull, canFull } = stage;
 
 /* ---------- Characters, hats and weapons ---------- */
-export function openShop() { audio.start(); audio.set(save.sound); sfx.click(); match.standBy('shop'); jumpTo(-2, 5, 14); setUi({ screen: 'shop' }); }
-export function closeShop() { sfx.click(); match.openMenu(); }
+export function openShop() { audio.start(); audio.set(save.sound); sfx.click(); faceFront(); match.standBy('shop'); jumpTo(-2, 5, 14); setUi({ screen: 'shop' }); }
+export { nudge };
+export function closeShop() { sfx.click(); faceFront(); match.openMenu(); }
 export function tryOn(tab, key) {
   sfx.click(); hold(S.me, null);
-  if (tab === 'people') { if (save.own.includes(key)) { save.outfit = key; store(); } S.me.restyle(lookOf(key)); }
-  else if (tab === 'hats') { if (key <= level()) { save.hat = key; store(); } S.me.restyle(lookOf(save.outfit, key)); }
+  if (tab === 'people') { if (save.own.includes(key)) { save.outfit = key; store(); } S.me.restyle(dressUp(lookOf(key))); }
+  else if (tab === 'hats') { if (key <= level()) { save.hat = key; store(); } S.me.restyle(dressUp(lookOf(save.outfit, key))); }
   else if (GUNS[key]) hold(S.me, key);
 }
-export function resetLook() { hold(S.me, null); S.me.restyle(lookOf()); }
+export function resetLook() { hold(S.me, null); S.me.restyle(dressUp(lookOf())); }
 export function buy(tab, key) {
   const item = tab === 'people' ? CHARACTERS[key] : GUNS[key] || CHUTE; if (!item || save.coins < item.price) return sfx.no();
   save.coins -= item.price; if (tab === 'people') { save.own.push(key); save.outfit = key; } else if (key === 'chute') save.chutes++; else save.guns.push(key);

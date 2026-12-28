@@ -33,6 +33,9 @@ button.day{text-align:left}.day em{font:400 1.15rem/1 "Lilita One",Impact,sans-s
 #about{color:var(--mut)}#buy{width:100%;font-size:1.6rem}
 .short #about{display:none}
 
+/* Turning your character */
+#turn{position:absolute;right:var(--sr);left:calc(max(34rem*0,min(34rem,58*var(--vw))) + var(--sl));bottom:var(--sb);display:flex;justify-content:center;align-items:center;gap:.6rem;pointer-events:none}#turn .b{pointer-events:auto}#turn .b svg{width:1.3rem;height:1.3rem}#turn .pill{display:flex;align-items:center;gap:.4rem;padding:0 1rem 0 .7rem;white-space:nowrap}#turn .pill svg{width:1.7rem;height:1.7rem}.tall #turn{left:0;right:0;bottom:auto;top:var(--st)}
+
 /* Results */
 .pts{display:grid;gap:.3rem;background:var(--soft);border-radius:1rem;padding:.6rem .9rem}.pts div{display:flex;justify-content:space-between}.cn b{color:#9a5c00}.job{font-size:1.4rem}.half small{font-size:max(12px,.85rem)}.half .bar{margin-top:.3rem}
 #promo{background:var(--yel);border-radius:.9rem;padding:.6rem}.bonus{background:#a9f3c0;border-radius:.9rem;padding:.5rem}
@@ -45,7 +48,7 @@ button.day{text-align:left}.day em{font:400 1.15rem/1 "Lilita One",Impact,sans-s
 #namer{position:fixed}#namer .sheet{width:min(24rem,100%)}
 #msg{background:var(--yel);border-radius:.9rem;padding:.5rem .8rem}#net .sheet{width:min(38rem,100%)}#net small{color:var(--mut);font-size:max(12px,.85rem)}
 @media(max-width:430px){.duo{grid-template-columns:1fr}}
-@media(max-height:500px){#net,#namer{place-items:start center}#net h2{font-size:1.9rem}#net .sheet{gap:.5rem;padding:.8rem 1.1rem 1rem}}
+@media(max-height:500px){#net,#namer{place-items:start center}#net h2{font-size:1.9rem}#net label{grid-template-columns:auto 1fr;align-items:center;gap:.8rem}#net .sheet{gap:.5rem;padding:.8rem 1.1rem 1rem}}
 
 /* Phones with the browser bars showing */
 .tiny .scr{padding-block:.4rem}.tiny .scr>div{gap:.4rem}.tiny .logo h1{font-size:2.1rem}.tiny .logo h1 b{font-size:2.7rem}.tiny .huge{font-size:1.9rem;padding:.4rem 1rem .6rem}.tiny .pick small{display:none}.tiny .tell{font-size:12px;padding:.25rem .5rem;border-width:.15rem}.tiny .badge{padding:.35rem .7rem .5rem}.tiny .day{padding:.35rem .7rem}.tiny .tick{padding:.4rem .6rem .6rem}.tiny .tick .d{font-size:2.5rem}

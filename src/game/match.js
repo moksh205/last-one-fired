@@ -17,6 +17,9 @@ import { RULES, MODES } from './modes/index.js';
 import { track, collect } from './missions.js';
 import { input, look } from './core/input.js';
 import * as room from './net/room.js';
+import { setTheme, theme, words } from './core/theme.js';
+import { isScene } from './world/scenes.js';
+import { spin, turnSpin } from './core/spin.js';
 
 const podium = new THREE.Mesh(merged([[cyl(1.5, 1.5, .02, 44), '#ffffff', [0, .015, 0]], [cyl(1.3, 1.3, .02, 44), '#ffc61a', [0, .028, 0]], [cyl(1.02, 1.02, .02, 44), '#ff4f9a', [0, .041, 0]]]), paint);
 podium.position.set(0, 0, 2); podium.receiveShadow = true; scene.add(podium);
@@ -26,7 +29,10 @@ const ROW = [[0, 2], [-2.1, 2], [2.1, 2], [-1.05, -.6], [1.05, -.6], [-3.3, -.6]
 /* ---------- Setting the scene ---------- */
 const anyPlace = () => pick(Object.keys(PLACES).filter(k => k !== world.key));
 export const wishPlace = () => (NET.role ? NET.place : save.place);
-const placeFor = wish => (Object.hasOwn(PLACES, wish) ? wish : anyPlace());
+const placeFor = (wish, kind) => RULES[kind].theme || (Object.hasOwn(PLACES, wish) ? wish : anyPlace());
+const known = key => Object.hasOwn(PLACES, key) || isScene(key);
+// Changes the whole look if the mode on the main screen or in the room belongs to another world.
+export function newLook() { if (setTheme(RULES[wishKind()]?.theme) && (G.state === 'menu' || G.state === 'shop')) standBy(G.state); }
 
 function clean(state) {
   RULES[G.kind].clean?.();
@@ -36,8 +42,8 @@ function clean(state) {
 }
 // The main screen, the shop and the room: people just stand there.
 export function standBy(state) {
-  G.cup = null; clean(state); world.remote = false; G.kind = 'brawl';
-  const wish = wishPlace(); world.setPlace(Object.hasOwn(PLACES, wish) ? wish : world.key); world.prepare({ blocks: false });
+  G.cup = null; clean(state); world.remote = false; G.kind = 'brawl'; setTheme(RULES[wishKind()]?.theme);
+  const wish = theme.now || wishPlace(); world.setPlace(known(wish) ? wish : isScene(world.key) ? anyPlace() : world.key); world.prepare({ blocks: false });
   const list = state === 'menu' && NET.list.length ? [...NET.list].sort((a, b) => (b.id === NET.you) - (a.id === NET.you)) : null, bots = newBots(2);
   S.me = S.all[0];
   S.all.forEach((f, i) => {
@@ -45,7 +51,7 @@ export function standBy(state) {
     f.team = undefined; dress(f, s || null, i === 0); f.spawn(x, z, -x * .06); hold(f, null);
     f.note = list && s ? (s.w ? `${s.w | 0} win${s.w === 1 ? '' : 's'}` : s.id ? '' : 'Host') : ''; if (f.empty) gone(f);
   });
-  podium.visible = true;
+  podium.visible = !theme.now;
 }
 const gone = f => { f.state = 'out'; f.outT = 99; f.hide(); };
 // Somebody left the room: their person leaves the round with them.
@@ -53,12 +59,12 @@ export function remove(f) {
   hold(f, null); f.guest = null; f.human = false; f.empty = true; gone(f); roster();
   if (S.all.indexOf(f) >= 0) emit('x', seat(f));
 }
-export function backdrop(key) { if (G.state === 'menu' && Object.hasOwn(PLACES, key) && world.key !== key) { world.setPlace(key); world.prepare({ blocks: false }); } }
+export function backdrop(key) { if (G.state === 'menu' && !theme.now && Object.hasOwn(PLACES, key) && world.key !== key) { world.setPlace(key); world.prepare({ blocks: false }); } }
 
 // Starts one stage. The same code runs for the host and for friends, with the same seed and seats.
 export function begin({ kind, place, seed, seats, mine = 0, cup = null, remote = false }) {
-  clean('count'); Object.assign(G, { kind, seed, cup }); world.remote = remote; NET.seats = seats;
-  world.setPlace(Object.hasOwn(PLACES, place) ? place : 'office'); podium.visible = false;
+  clean('count'); Object.assign(G, { kind, seed, cup }); world.remote = remote; NET.seats = seats; setTheme(RULES[kind].theme);
+  world.setPlace(theme.now || (Object.hasOwn(PLACES, place) ? place : 'office')); podium.visible = false;
   S.me = S.all[mine];
   S.all.forEach((f, i) => { f.team = undefined; f.note = ''; dress(f, seats[i] || null, i === mine); if (f.empty && i === mine) f.name = 'You'; f.spawn(0, 0, 0); hold(f, null); if (f.empty) gone(f); });
   G.total = here().length;
@@ -84,7 +90,7 @@ export function startRound() {
 }
 function stage(kind, seats, cup) {
   if (NET.role) NET.live = true;
-  begin({ kind, place: placeFor(wishPlace()), seed: (R() * 65000) | 0, seats, cup });
+  begin({ kind, place: placeFor(wishPlace(), kind), seed: (R() * 65000) | 0, seats, cup });
   if (NET.role) room.announce();
   onStage();
 }
@@ -149,8 +155,8 @@ const PTS = [0, 100, 65, 50, 40, 30, 22, 16, 10], PAY = [0, 40, 25, 18, 14, 10, 
 export const daily = () => DAILY[dayNo() % DAILY.length], didDaily = () => save.dayDone === dayNo();
 // rows: everybody in the room, after an online round.
 export function results({ won, place, total, ending = '', rows = null }) {
-  const cup = G.cup, team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
-  const pts = Math.round((PTS[place] || 10) * size * worth), extra = team ? 20 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * 5;
+  const cup = G.cup, quest = !!RULES[G.kind].trail, T = words(), team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : quest ? 1.2 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
+  const pts = Math.round((PTS[place] || 10) * size * worth), extra = team ? 20 : quest ? 2 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * (quest ? 1 : 5);
   save.xp += gain; save.rounds++; if (won) save.wins++;
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
   const did = !rows && !didDaily() && daily().ok({ ...G.stat, kills, place, kind: cup ? 'cup' : G.kind, cup: cup?.n || 0 });
@@ -158,11 +164,11 @@ export function results({ won, place, total, ending = '', rows = null }) {
   save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
   if (up) { save.hat = now.level; sfx.win(); }
   store();
-  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!' };
+  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!', palace: T?.won, night: T?.won };
   setUi({ screen: 'end', stop: false, end: {
-    won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : (G.kind === 'race' || G.kind === 'hill') && !cup ? `${ord(place)} place` : 'You’re fired',
-    text: ending || (won ? 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
+    won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : RULES[G.kind].race && !cup ? `${ord(place)} place` : 'You’re fired',
+    text: ending || (won ? (quest && T.wonText) || 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
+    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team || quest ? [[quest ? `${kills} ${T.gems[kills === 1 ? 0 : 1]}` : team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
     job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
   } });
 }
@@ -174,17 +180,17 @@ const NO_KEYS = { x: 0, z: 0 };
 export function tick(dt) {
   S.time += dt; const { all, time } = S;
   if (G.state === 'shop' || G.state === 'menu') {
-    all.forEach((f, i) => {
+    turnSpin(dt); all.forEach((f, i) => {
       if (f.empty) return;
-      f.yaw = G.state === 'shop' ? Math.sin(time * .9) * .75 : -f.pos.x * .06 + Math.sin(time * .8 + i * 1.7) * .22;
-      f.cheer = G.state === 'menu' && (time * .32 + i * .41) % 2 < .75 ? 1 : 0; f.step(dt, world, NO_KEYS, time);
+      f.yaw = (G.state === 'shop' ? .35 + Math.sin(time * .9) * .06 : -f.pos.x * .06 + Math.sin(time * .8 + i * 1.7) * .22) + (f === S.me ? spin.yaw : 0);
+      f.cheer = G.state === 'menu' && !(f === S.me && spin.idle < 2) && (time * .32 + i * .41) % 2 < .75 ? 1 : 0; f.step(dt, world, NO_KEYS, time);
     });
     world.update(dt, time); bits.update(dt, world); return;
   }
   const rule = RULES[G.kind]; G.ct += dt;
   if (G.state === 'count') {
     G.clock -= dt; const n = Math.ceil(G.clock / .8);
-    if (n !== G.lastBeep && n < 4) { G.lastBeep = n; if (n > 0) { big(String(n)); snd('tick'); } else { big('CLOCK IN!'); snd('go'); G.state = 'play'; settle(); } }
+    if (n !== G.lastBeep && n < 4) { G.lastBeep = n; if (n > 0) { big(String(n)); snd('tick'); } else { big(words()?.count || 'CLOCK IN!'); snd('go'); G.state = 'play'; settle(); } }
   }
   if (G.state === 'play' || (G.state === 'over' && !G.won && !G.frozen && !G.settled && rule.survive)) rule.tick(dt); else if (G.state === 'over' && G.ball) G.ball.step(dt);
   if ((G.state === 'over' || G.state === 'board') && G.wait > 0) { G.wait -= dt; if (G.wait <= 0) { if (G.state === 'over') stageDone(); else return nextStage(); } }
@@ -192,7 +198,8 @@ export function tick(dt) {
   const mine = input();
   for (const f of all) {
     let inp = NO_KEYS;
-    if (f.done) inp = time < f.doneAt + .9 ? { x: 0, z: -.7 } : NO_KEYS;
+    if (f.back) inp = NO_KEYS; // time is running backwards
+    else if (f.done) inp = time < f.doneAt + .9 ? { x: 0, z: -.7 } : NO_KEYS;
     else if (G.state !== 'count' && !G.frozen && !f.empty) {
       if (!f.human || G.auto) inp = G.won ? NO_KEYS : rule.think(f, dt);
       else if (G.state === 'play' || G.won) inp = f === S.me ? mine : room.friendKeys(f);
@@ -210,7 +217,7 @@ export function tick(dt) {
     if (f.stress > 0 && f.lastHitT > 2.5 && f.alive) f.stress = Math.max(0, f.stress - dt * 3.2);
     if (f.stress < 90) f.burnt = false; f.spray = Math.max(0, (f.spray || 0) - dt);
   }
-  collide(); things(dt); rule.frame?.(dt); world.update(dt, time); bits.update(dt, world);
+  collide(); things(dt); rule.frame?.(dt); rule.local?.(dt); world.update(dt, time); bits.update(dt, world);
 }
 
 /* ---------- Small numbers on the screen ---------- */

@@ -1,6 +1,7 @@
 // Pieces shared by several screens.
 import { useUi } from '../game/core/store.js';
 import { MODES } from '../game/modes/index.js';
+import { THEMES } from '../game/core/theme.js';
 import { toggleSound, setLevel, toggleShake, toggleFull, canFull, openModes, placeInfo, turnPlace, click } from '../game/index.js';
 import { Full, Sound, ModeIcon, Left, Right } from './Icons.jsx';
 
@@ -32,7 +33,7 @@ export function ModeCard({ kind, place, locked }) {
   return (
     <button className={`mode wide ${m.color}`} onClick={openModes} disabled={locked}>
       <ModeArt kind={kind} />
-      <span className="txt"><b className="d">{m.name}</b><small>{placeInfo(place).name}</small></span>
+      <span className="txt"><b className="d">{m.name}</b><small>{THEMES[kind]?.place || placeInfo(place).name}</small></span>
       {!locked && <span className="go"><Right /></span>}
     </button>
   );

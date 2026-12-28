@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useUi } from '../game/core/store.js';
 import { TITLES, levelOf } from '../game/core/save.js';
-import { CHARACTERS, GUNS, CHUTE, HATS_BY_LEVEL, closeShop, tryOn, resetLook, buy, click } from '../game/index.js';
+import { CHARACTERS, GUNS, CHUTE, HATS_BY_LEVEL, closeShop, tryOn, resetLook, buy, click, nudge } from '../game/index.js';
+import { Left, Right, Turn } from './Icons.jsx';
 import { RARITY } from '../game/people/characters.js';
 import { usePortrait } from '../game/people/portraits.js';
 
@@ -42,6 +43,7 @@ export default function Characters() {
         <p id="about">{about}</p>
         {item && !own && <button className="b grn" id="buy" disabled={save.coins < item.price} onClick={() => buy(tab, sel)}>{save.coins >= item.price ? `Buy for ${item.price}` : `${item.price - save.coins} more coins needed`}</button>}
       </div>
+      <div id="turn"><button className="b ic" onClick={() => nudge(-1)} aria-label="Turn left"><Left /></button><span className="pill"><Turn />Drag to turn 360°</span><button className="b ic" onClick={() => nudge(1)} aria-label="Turn right"><Right /></button></div>
     </div>
   );
 }

@@ -30,6 +30,8 @@ export const BOOM = {
   splat: [16, ['#8bbf2f', '#f59f66', '#8fd3ff'], { speed: 6, up: 6, size: .22 }],
   glass: [24, ['#d8f5ff', '#ffffff', '#a8e2f7'], { speed: 6, up: 5, size: .26, flat: true, life: 1.3 }],
   party: [46, ['#ff4f9a', '#ffc61a', '#2ed16b', '#2f8bff', '#8a4dff', '#ffffff'], { speed: 9, up: 13, size: .3, flat: true, life: 2.6, drag: 1, grav: 11 }],
+  hay: [30, ['#ffe08a', '#d9a93f', '#fff3c4'], { speed: 7, up: 8, size: .26, flat: true, life: 1.4, drag: 1.2, grav: 11 }],
+  smoke: [34, ['#cfd6f5', '#8f9ad6', '#ffffff'], { speed: 3.4, up: 2.6, size: .75, life: 2.1, grav: -.8, drag: 2.2 }],
   dust: [7, ['#ffffff', '#eaf1ff'], { speed: 3, up: 2, size: .2, life: .45, grav: 4 }]
 };
 export function boom(key, x, y, z) { bits.burst(x, y, z, ...BOOM[key]); emit('b', key, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2)); }
@@ -106,6 +108,7 @@ export function act(e, news) {
   else if (t === 'h') { if (mine(b)) shake(clamp(+a || 0, 0, 1)); }
   else if (t === 'm') audio.tempo(clamp(+a || 1, 1, 1.6));
   else if (t === 'n') note(text(a));
+  else if (t === 'w') { if (a === seat(S.me)) { setUi({ rewind: Math.random() }); buzz(60); } }
   else if (t === 'k') { if (a === seat(S.me)) hitMark(); }
   else news(t, a, b, c);
 }

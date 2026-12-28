@@ -1,0 +1,91 @@
+/* The two adventure worlds. Everything here is on top of the usual look, and only while one is chosen. */
+@font-face{font-family:Rakkas;src:url(../assets/fonts/rakkas-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"El Messiri";font-weight:700;src:url(../assets/fonts/el-messiri-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Grenze Gotisch";font-weight:700;src:url(../assets/fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Grenze;font-weight:600;src:url(../assets/fonts/grenze-latin-600-normal.woff2) format("woff2");font-display:swap}
+
+[data-theme=palace]{--ink:#4a1f12;--blue:#1f9c94;--red:#c8344a;--yel:#f2b632;--pink:#d6552f;--grn:#2f9e6b;--pur:#a3324a;--soft:#f6e3bb;--mut:#8a5a36;
+--face:Rakkas,Georgia,serif;--text:"El Messiri",Georgia,serif;--w:700;--paper:#fff3d6;--paper2:#f8dfab;--edge:#c98a2e;--deep:#4a1f12;--deep2:#6e2f1b;--shade:#4a1f1266;--glass:#4a1f12ee;--veil:#3a150ccc;--dim:#f0cf9a;--cut:1.1rem;
+--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23c98a2e' stroke-opacity='.2' stroke-width='1.4'%3E%3Crect x='11' y='11' width='22' height='22'/%3E%3Crect x='11' y='11' width='22' height='22' transform='rotate(45 22 22)'/%3E%3Cpath d='M0 22h6M38 22h6M22 0v6M22 38v6'/%3E%3C/svg%3E")}
+[data-theme=night]{--ink:#161233;--blue:#4f7bd1;--red:#c23a55;--yel:#f3b94a;--pink:#b0406e;--grn:#3f9f86;--pur:#5b4aa8;--soft:#39407a;--mut:#b8bfe6;
+--face:"Grenze Gotisch",Georgia,serif;--text:Grenze,Georgia,serif;--w:600;--paper:#2f3670;--paper2:#232959;--edge:#d9a441;--deep:#161233;--deep2:#2a2560;--shade:#0a0d2a99;--glass:#141338f0;--veil:#090c26d4;--dim:#c6ccf2;--cut:.35rem;
+--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' fill='none' stroke='%23aeb8ff' stroke-opacity='.09' stroke-width='1.4'%3E%3Cpath d='M0 1h48M0 15h48M12 1v14M36 15v14'/%3E%3C/svg%3E")}
+:is([data-theme=palace],[data-theme=night]) body{font-variant-numeric:lining-nums;font-feature-settings:"lnum";background:var(--deep);font-family:var(--text);font-weight:var(--w)}
+[data-theme=night] :is(.card,.sheet,.pick,.tell,.pill,.store){color:#eef0ff}
+:is([data-theme=palace],[data-theme=night]) :is(h1,h2,.d,.coin,.tag span,.stamp span,#big,#tabs button,.day em,.person small,#roomCode,.b){font-family:var(--face)}
+[data-theme=night] :is(h1,h2,.d,.b,#big,.stamp span,.day em){font-weight:700}
+:is([data-theme=palace],[data-theme=night]) :is(.tag em,.score b small,.sheet input,.say span){font-family:var(--text);font-weight:var(--w)}
+
+/* Cards: parchment with a gold line inside, or dark wood and brass */
+:is([data-theme=palace],[data-theme=night]) .card{background:var(--star),linear-gradient(var(--paper),var(--paper2));border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem var(--edge),0 .28rem 0 var(--shade),0 .7rem 1.6rem var(--shade)}
+:is([data-theme=palace],[data-theme=night]) .sheet{border-radius:calc(var(--cut)*1.5);box-shadow:inset 0 0 0 .2rem var(--edge),inset 0 0 0 .32rem var(--deep),inset 0 0 0 .4rem var(--edge),0 1.2rem 3rem #0008;padding:1.6rem 1.7rem 1.7rem}
+:is([data-theme=palace],[data-theme=night]) .tiny .sheet{padding:1rem 1.2rem 1.1rem}
+:is([data-theme=palace],[data-theme=night]) .veil{background:var(--veil)}
+:is([data-theme=palace],[data-theme=night]) .sheet h2{color:var(--red);-webkit-text-stroke:0}[data-theme=night] .sheet h2{color:#ff8fa3}
+:is([data-theme=palace],[data-theme=night]) .sheet.won h2{color:#1f7f5b}[data-theme=night] .sheet.won h2{color:#8fe3c0}
+:is([data-theme=palace],[data-theme=night]) .sheet h2.calm{color:inherit}
+:is([data-theme=palace],[data-theme=night]) .sheet h2.calm::after{width:9rem;height:.9rem;border-radius:0;margin-top:.25rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16'%3E%3Cg fill='%23d09a38'%3E%3Cpath d='M80 0l8 8-8 8-8-8zM62 5l3 3-3 3-3-3zM98 5l3 3-3 3-3-3z'/%3E%3Cpath d='M0 8l52-1.300v2.600zM160 8l-52-1.300v2.600z'/%3E%3C/g%3E%3C/svg%3E") 0 50%/100% auto no-repeat}
+
+/* Buttons */
+:is([data-theme=palace],[data-theme=night]) .b{--c:var(--paper2);--h:var(--paper);color:inherit;border-color:var(--deep);border-radius:calc(var(--cut)*.95);background:linear-gradient(var(--h),var(--c) 60%);box-shadow:inset 0 0 0 .12rem #ffffff40,inset 0 -.26rem 0 #0000002e,0 .28rem 0 var(--deep);letter-spacing:.015em}
+[data-theme=night] .b{color:#fff}
+:is([data-theme=palace],[data-theme=night]) .b:active{box-shadow:inset 0 0 0 .12rem #ffffff40,inset 0 -.1rem 0 #0000002e,0 .06rem 0 var(--deep)}
+:is([data-theme=palace],[data-theme=night]) .b:is(.yel,.pink,.grn,.pur,.redb,.blue){color:#fff8e6;-webkit-text-stroke:.2rem var(--deep)}
+[data-theme=palace] .yel{--c:#dd8f1c;--h:#f8c64c}[data-theme=palace] :is(.pink,.orange){--c:#bd4225;--h:#ec8353}[data-theme=palace] .blue{--c:#167f79;--h:#46c2b6}[data-theme=palace] :is(.pur,.purple){--c:#8b2440;--h:#c85670}[data-theme=palace] :is(.grn,.green){--c:#24835a;--h:#58c28e}[data-theme=palace] :is(.redb,.red){--c:#a62a3c;--h:#e2616c}
+[data-theme=night] .yel{--c:#c27f1f;--h:#f3b94a}[data-theme=night] :is(.pink,.orange){--c:#8d2f58;--h:#c65d88}[data-theme=night] .blue{--c:#345fae;--h:#7199e2}[data-theme=night] :is(.pur,.purple){--c:#4b3c93;--h:#7d6acb}[data-theme=night] :is(.grn,.green){--c:#2d7a67;--h:#5cbda2}[data-theme=night] :is(.redb,.red){--c:#98283f;--h:#d25a70}
+:is([data-theme=palace],[data-theme=night]) .huge{-webkit-text-stroke-width:.3rem!important;border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem #fff2c480,inset 0 -.32rem 0 #0000002e,0 .32rem 0 var(--deep),0 0 1.6rem #f3b94a66}
+[data-theme=night] :is(.pick button,.mode .go){background:#454d8c}[data-theme=night] :is(.pick button svg,.mode .go svg) *{stroke:#fff}
+:is([data-theme=palace],[data-theme=night]) .pill{background:var(--deep2);color:#ffe9b8;border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .12rem var(--edge)}
+:is([data-theme=palace],[data-theme=night]) .bar{background:#0003;border-color:var(--deep)}:is([data-theme=palace],[data-theme=night]) .bar i{background:linear-gradient(#ffdb84,var(--edge))}
+:is([data-theme=palace],[data-theme=night]) .coin::before{background:radial-gradient(circle,#ffe39a 24%,#c98a1c 27% 40%,#ffd05a 43%)}
+
+/* Mode cards */
+:is([data-theme=palace],[data-theme=night]) .mode{border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .12rem #ffffff59,0 .28rem 0 var(--shade)}
+:is([data-theme=palace],[data-theme=night]) .mode b.d{-webkit-text-stroke:.18rem var(--deep);color:#fff8e6;font-size:1.45rem}:is([data-theme=palace],[data-theme=night]) .mode small{color:#fff}:is([data-theme=palace],[data-theme=night]) .shot{border-radius:calc(var(--cut)*.7)!important;background:var(--deep)}:is([data-theme=palace],[data-theme=night]) .shot i{background:var(--glass);border-radius:calc(var(--cut)*.5)}
+
+/* Main screen, room, characters */
+:is([data-theme=palace],[data-theme=night]) .logo{transform:none;margin-left:.3rem}
+:is([data-theme=palace],[data-theme=night]) .logo h1{display:grid;justify-items:start;font-size:3.9rem;line-height:.82;letter-spacing:0;-webkit-text-stroke:.42rem var(--deep);color:#fff3d0}
+:is([data-theme=palace],[data-theme=night]) .logo h1 b{font-size:1.12em;color:var(--yel)}
+.logo small{display:none}:is([data-theme=palace],[data-theme=night]) .logo small{display:block;color:#fff;font-size:max(12px,.95rem);letter-spacing:.06em;-webkit-text-stroke:.22rem var(--deep);paint-order:stroke fill;margin:0 0 .3rem .1rem}
+:is([data-theme=palace],[data-theme=night]) :is(.short,.tiny) .logo h1{font-size:3rem}:is([data-theme=palace],[data-theme=night]) .tiny .logo h1{font-size:2.5rem}
+:is([data-theme=palace],[data-theme=night]) .badge .job{color:var(--red);font-size:1.2rem}[data-theme=night] .badge .job{color:var(--yel)}[data-theme=palace] .day em{color:var(--red)}[data-theme=night] .day em{color:var(--yel)}
+:is([data-theme=palace],[data-theme=night]) .day small{background:var(--edge);color:var(--deep)}:is([data-theme=palace],[data-theme=night]) .ver{-webkit-text-stroke-color:var(--deep)}
+:is([data-theme=palace],[data-theme=night]) .tick{background:var(--star),linear-gradient(var(--deep2),var(--deep));color:#ffe9b8}:is([data-theme=palace],[data-theme=night]) .tick .d{-webkit-text-stroke-width:.2rem}
+:is([data-theme=palace],[data-theme=night]) .tell{background:var(--paper);border-color:var(--deep);border-radius:var(--cut)}
+:is([data-theme=palace],[data-theme=night]) :is(.ppl div,.pts,.task,.line,#tabs,.duo>*){border-radius:calc(var(--cut)*.8)}
+[data-theme=night] :is(.ppl .top,.task.ok,.line.on){background:#56508f}[data-theme=night] .cn b{color:var(--yel)}[data-theme=night] :is(#promo,#msg,.bonus){color:var(--deep)}[data-theme=palace] .ppl .top{background:#ffdf92}
+:is([data-theme=palace],[data-theme=night]) .sheet input{background:#fffaf0;color:var(--deep);border-color:var(--edge);border-radius:calc(var(--cut)*.8)}[data-theme=night] .sheet input{background:#1a1e48;color:#fff}
+:is([data-theme=palace],[data-theme=night]) .person{border-color:var(--deep);border-radius:var(--cut)}[data-theme=night] .person b{background:#232959;color:#fff}
+.note{display:grid;gap:.1rem;text-align:center;padding:.5rem .8rem .6rem}.note .d{font-size:1.3rem}.note small{color:var(--mut);font-size:max(12px,.85rem)}
+
+/* During the run */
+:is([data-theme=palace],[data-theme=night]) :is(.topl.card,.goal.card:not(.track),#spec){background:var(--star),var(--glass);border-color:var(--edge);color:#fff3d8;box-shadow:0 .5rem 1.2rem var(--shade)}
+:is([data-theme=palace],[data-theme=night]) .topl small{color:var(--dim)}:is([data-theme=palace],[data-theme=night]) #feed div{background:var(--glass);border-radius:calc(var(--cut)*.5);border-left:.2rem solid var(--edge)}
+:is([data-theme=palace],[data-theme=night]) .track{background:linear-gradient(90deg,#d9a24a,#f6dc9c);border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem var(--edge),0 .3rem .9rem var(--shade)}[data-theme=night] .track{background:linear-gradient(90deg,#2a3170,#6a63b4)}
+:is([data-theme=palace],[data-theme=night]) .flag{background:linear-gradient(#ffd976,#c98a1c);border-radius:50% 50% .2rem .2rem/60% 60% .2rem .2rem;width:1.7rem;border-color:var(--deep);box-shadow:inset 0 -.1rem 0 .32rem #0000,inset 0 0 0 .22rem #fff3}
+:is([data-theme=palace],[data-theme=night]) #big{-webkit-text-stroke:.5rem var(--deep);color:#ffe9b0}:is([data-theme=palace],[data-theme=night]) #big.warn{color:#ff9c7a}:is([data-theme=palace],[data-theme=night]) #big.good{color:#b8f5cf}
+:is([data-theme=palace],[data-theme=night]) #where{-webkit-text-stroke-color:var(--deep);font-size:1.45rem}:is([data-theme=palace],[data-theme=night]) .tag b{-webkit-text-stroke-color:var(--deep)}
+:is([data-theme=palace],[data-theme=night]) .say span{background:#fff6df;color:var(--deep);border-color:var(--deep);border-radius:calc(var(--cut)*.8)}:is([data-theme=palace],[data-theme=night]) .say span::after{border-top-color:var(--deep)}
+:is([data-theme=palace],[data-theme=night]) .stamp span{-webkit-text-stroke-width:.24rem;border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem #ffffff66}
+:is([data-theme=palace],[data-theme=night]) #tip{background:var(--star),linear-gradient(var(--paper),var(--paper2));border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem var(--edge)}[data-theme=night] #tip{color:#eef0ff}[data-theme=night] #tip b{background:#454d8c}
+.touch:is(body) :is(.tb){transition:transform .07s}:is([data-theme=palace],[data-theme=night]) .touch .tb{border-radius:50%;box-shadow:inset 0 0 0 .16rem #ffe7a899,inset 0 -.4rem 0 #0000002e,0 .3rem 0 var(--deep)}
+:is([data-theme=palace],[data-theme=night]) .touch #pad::before{border-color:#ffe7a8b0;background:radial-gradient(circle,#ffe7a8c0 27%,var(--shade) 29%)}
+
+/* Hourglasses or smoke bombs, gems, and the eye that shows a guard is noticing you */
+.bag{position:absolute;left:var(--sl);top:calc(var(--st) + 5.7rem);display:flex;align-items:center;gap:.7rem;padding:.35rem .7rem .4rem}.bag span{display:flex;gap:.2rem;align-items:center}.bag svg{width:1.5rem;height:1.5rem;display:block}.bag .used{opacity:.25}.bag b{font-weight:inherit;font-size:1.25rem}
+.short .bag{top:calc(var(--st) + 5.1rem)}
+#eye{position:absolute;left:50%;top:calc(var(--st) + 3.6rem);transform:translateX(-50%);display:grid;justify-items:center;gap:.15rem;color:#ffe08a;transition:opacity .2s;opacity:0}#eye:is(.on,.hot,.safe){opacity:1}#eye svg{width:3.2rem;height:3.2rem;filter:drop-shadow(0 .15rem .2rem #000a)}#eye.hot{color:#ff6a5e;animation:throb .3s infinite alternate}#eye.safe{color:#9be8c5}#eye small{font-size:max(12px,.95rem);-webkit-text-stroke:.2rem var(--deep);paint-order:stroke fill;color:#fff}@keyframes throb{to{transform:translateX(-50%) scale(1.14)}}
+/* Time runs backwards */
+#back{position:absolute;inset:-45%;pointer-events:none;opacity:0;background:repeating-radial-gradient(circle at 50% 55%,#ffd98a00 0 3.4rem,#ffd98a40 3.8rem 4rem),radial-gradient(circle at 50% 55%,#ffcf7000 25%,#d9862acc 105%);mix-blend-mode:hard-light}
+
+/* The curtain that sweeps across when the world changes */
+#wipe{position:absolute;inset:-12% -60%;pointer-events:none;z-index:8;transform:translateX(-130%);animation:wipe 1s cubic-bezier(.6,0,.35,1) both;background:linear-gradient(100deg,#0000,var(--wa) 14%,var(--wb) 30% 70%,var(--wa) 86%,#0000);--wa:#7cc0ff;--wb:#2f8bff}[data-theme=palace] #wipe{--wa:#f6d79a;--wb:#d9984a}[data-theme=night] #wipe{--wa:#2f3b82;--wb:#0b0f2c}
+@keyframes wipe{0%{transform:translateX(-72%)}100%{transform:translateX(72%)}}
+@media(prefers-reduced-motion:reduce){#wipe{display:none}}
+.quests{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.quests .mode.art .shot{aspect-ratio:3.9}.quests .mode.art b.d{font-size:1.6rem}.fresh{position:absolute;right:.35rem;top:.35rem;background:var(--yel);color:var(--ink);border-radius:.5rem;padding:.12rem .5rem;font-size:max(12px,.85rem)}.quests .mode{position:relative}
+.group{text-align:left;color:var(--mut);margin-bottom:-.35rem}.tiny .group{display:none}.tall .quests{grid-template-columns:1fr}
+
+:is([data-theme=palace],[data-theme=night]) .badge .job{white-space:nowrap}:is([data-theme=palace],[data-theme=night]) .badge .r small{text-align:right;line-height:1.1}
+:is([data-theme=palace],[data-theme=night]) .stamp span{white-space:nowrap}
+:is([data-theme=palace],[data-theme=night]) #where{animation-duration:4.6s;text-wrap:balance}

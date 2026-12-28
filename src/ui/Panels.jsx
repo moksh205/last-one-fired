@@ -5,16 +5,17 @@ import { ord } from '../game/core/util.js';
 import { play, goHome, beg, acceptIt, pause, quit } from '../game/index.js';
 import { Dot, SoundButton, SoundOptions } from './Parts.jsx';
 import { ModeIcon } from './Icons.jsx';
+import { THEMES } from '../game/core/theme.js';
 
 export function Results() {
   const end = useUi(s => s.end); if (!end) return null;
-  const guest = end.role === 'guest', team = end.kind === 'ball';
+  const guest = end.role === 'guest', team = end.kind === 'ball', loot = THEMES[end.kind]?.gems, found = n => (loot ? loot[n === 1 ? 0 : 1] : team ? (n === 1 ? 'goal' : 'goals') : 'fired');
   return (
     <div className="veil" id="end">
       <div className={'sheet card two' + (end.won ? ' won' : '')}>
         <div className="half">
           <h2 id="title">{end.title}</h2><p id="text">{end.text}</p>
-          {end.rows && <div className="ppl">{end.rows.map(q => <div key={q.s} className={q.p === 1 ? 'top' : ''}><Dot color={q.c} /><span>{q.n}{q.s === end.me ? ' (you)' : ''}</span><b>{team ? (q.p === 1 ? 'Won' : '') : ord(q.p)}{q.f > 0 ? `, ${q.f} ${team ? (q.f === 1 ? 'goal' : 'goals') : 'fired'}` : ''}</b></div>)}</div>}
+          {end.rows && <div className="ppl">{end.rows.map(q => <div key={q.s} className={q.p === 1 ? 'top' : ''}><Dot color={q.c} /><span>{q.n}{q.s === end.me ? ' (you)' : ''}</span><b>{team ? (q.p === 1 ? 'Won' : '') : ord(q.p)}{q.f > 0 ? `, ${q.f} ${found(q.f)}` : ''}</b></div>)}</div>}
           {end.promo && <div id="promo">{end.promo}</div>}
           <div><div className="r"><span className="d job">{end.job}</span><small>{end.next}</small></div><span className="bar grow"><i key={end.to} style={{ '--from': end.from + '%', width: end.to + '%' }} /></span></div>
         </div>
@@ -48,12 +49,12 @@ export function AskAgain() {
   return <div className="veil" id="ask"><div className="sheet card"><h2>You’re fired</h2><p>{a.place}</p><p>{a.line}</p><button className="b yel huge" id="beg" onClick={beg}>Beg for your job</button><button className="b" id="accept" onClick={acceptIt}>Accept it</button></div></div>;
 }
 export function PauseMenu() {
-  const { online } = useUi(s => s.hud), host = useUi(s => s.room.role) === 'host';
+  const { online } = useUi(s => s.hud), T = THEMES[useUi(s => s.theme)], host = useUi(s => s.room.role) === 'host';
   return (
     <div className="veil" id="stop"><div className="sheet card">
-      <h2 className="calm">{online ? 'Menu' : 'Coffee break'}</h2>
+      <h2 className="calm">{online ? 'Menu' : T?.pause || 'Coffee break'}</h2>
       {online && <p>{host ? 'The round keeps going. If you leave, the room closes for everyone.' : 'The round keeps going.'}</p>}
-      <button className="b yel huge" id="resume" onClick={pause}>Back to work</button><SoundButton text /><SoundOptions /><button className="b redb" id="quit" onClick={quit}>{online ? 'Leave room' : 'Leave the round'}</button>
+      <button className="b yel huge" id="resume" onClick={pause}>{T?.back || 'Back to work'}</button><SoundButton text /><SoundOptions /><button className="b redb" id="quit" onClick={quit}>{online ? 'Leave room' : T?.leave || 'Leave the round'}</button>
     </div></div>
   );
 }

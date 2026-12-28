@@ -6,6 +6,7 @@ import { box, cyl, ball, cap, cone, torus, merged, detailed, skinToy } from '../
 import { tier } from '../core/device.js';
 import { angDiff } from '../core/util.js';
 import { HAIR, HATS } from './hats.js';
+import { moves, landing, trailPose } from './parkour.js';
 
 const HEAD = 0, SL = 1, SR = 2, PL = 3, PR = 4, EL = 5, WL = 6, ER = 7, WR = 8, KL = 9, FL = 10, KR = 11, FR = 12, N = 13;
 const REST = [[0, 2.02, .04], [.3, 1.5, 0], [-.3, 1.5, 0], [.17, .86, 0], [-.17, .86, 0], [.52, 1.2, -.05], [.58, .9, .18], [-.52, 1.2, -.05], [-.58, .9, .18], [.2, .47, .06], [.2, .09, 0], [-.2, .47, .06], [-.2, .09, 0]];
@@ -74,7 +75,7 @@ export class Fighter {
   spawn(x, z, yaw, y = 0, drop = 0) {
     Object.assign(this, {
       state: 'up', yaw, stress: 0, phase: Math.random() * 6, grip: 1, downT: 0, dive: 0, diveCd: 0, atk: 0, atkCd: 0, atkKind: '', swing: 1, item: null, ammo: 0, shield: 0, lastHit: null, lastHitT: 0,
-      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, pitch: 0, brain: { t: Math.random() * .4 }
+      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, pitch: 0, wr: 0, side: 0, last: 0, held: false, act: '', back: null, brain: { t: Math.random() * .4 }
     });
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
@@ -145,7 +146,7 @@ export class Fighter {
 
   // Glides into a new pose (jumping, picking up, cheering) instead of snapping. Hits stay instant.
   ease(dt, P) {
-    const mood = `${this.state}|${this.ground}|${this.item}|${this.cheer}|${this.emote}`, E = (this.eased ||= P.map(r => [...r]));
+    const mood = `${this.state}|${this.ground}|${this.item}|${this.cheer}|${this.emote}|${this.act}`, E = (this.eased ||= P.map(r => [...r]));
     if (this.mood == null) this.blend = 1; else if (this.mood !== mood) this.blend = 0;
     this.mood = mood; this.blend = Math.min(1, this.blend + dt * 5);
     const k = this.atk > 0 ? 1 : Math.max(this.blend * this.blend, 1 - Math.exp(-dt * 20));
@@ -205,6 +206,7 @@ export class Fighter {
     const speed = (this.item === 'chair' ? 5.4 : 6.4) * (this.slow > 0 ? .6 : 1), l = Math.hypot(inp.x, inp.z), q = l > 1 ? 1 / l : 1, ease = 1 - Math.exp(-dt * (this.ground ? 13 : 7));
     this.vel.x += (inp.x * q * speed - this.vel.x) * ease; this.vel.z += (inp.z * q * speed - this.vel.z) * ease;
     this.kick.multiplyScalar(Math.exp(-dt * 6));
+    const trail = world.course?.trail ? world.course : null, held = !!trail && moves(this, trail, inp, dt); // held: a wall, ledge or rope carries you
     let x = this.pos.x + (this.vel.x + this.kick.x) * dt, z = this.pos.z + (this.vel.z + this.kick.z) * dt;
     this.moved = Math.hypot(this.vel.x + this.kick.x, this.vel.z + this.kick.z);
     const ride = this.ground && world.carry(this);
@@ -215,13 +217,14 @@ export class Fighter {
     if (inp.jump && this.ground && this.grip > .4) { this.vel.y = JUMP; this.ground = false; this.hop = true; }
     if (this.ground && floor !== NONE && this.pos.y - floor < .3) { this.pos.y = floor; this.vel.y = 0; } // sticks to slopes
     else if (this.pos.y > floor + .01 || this.vel.y > 0) {
-      this.vel.y -= GRAVITY * dt; this.pos.y += this.vel.y * dt;
-      if (this.vel.y <= 0 && this.pos.y <= floor) { this.pos.y = floor; this.vel.y = 0; }
+      if (!held) this.vel.y -= GRAVITY * dt;
+      this.pos.y += this.vel.y * dt;
+      if (this.vel.y <= 0 && this.pos.y <= floor + (trail ? .02 : 0)) { this.pos.y = floor; if (!trail || !landing(this, trail.under)) this.vel.y = 0; }
     } else { this.pos.y = floor; this.vel.y = 0; }
     this.ground = this.pos.y <= floor + .02 && this.vel.y <= 0;
     if (this.ground) this.base = this.pos.y;
-    else if (floor === NONE && this.pos.y < this.base - .8) this.tumble(dt);
-    if (l > .15 && this.atk <= .2 && inp.yaw === undefined) this.yaw += angDiff(Math.atan2(inp.x, inp.z), this.yaw) * (1 - Math.exp(-dt * 14));
+    else if (floor === NONE && !held && this.pos.y < this.base - (trail ? 2.4 : .8)) this.tumble(dt);
+    if (l > .15 && this.atk <= .2 && inp.yaw === undefined) this.yaw += angDiff(this.act === 'wall' || this.act === 'rope' ? Math.PI : Math.atan2(inp.x, inp.z), this.yaw) * (1 - Math.exp(-dt * 14));
     this.phase += dt * (3 + Math.min(8, this.moved) * 2.1);
   }
   // Walls and desks stop your feet.
@@ -243,6 +246,7 @@ export class Fighter {
     const set = (i, x, y, z) => { P[i][0] = x; P[i][1] = y + bob; P[i][2] = z; };
     for (const i of [HEAD, SL, SR, PL, PR, EL, WL, ER, WR]) { P[i][1] += bob; P[i][2] += lean * (REST[i][1] - .5); }
     if (this.state === 'out') { set(WL, .45, 2.5, .1); set(WR, -.45, 2.5, .1); set(EL, .5, 1.95, 0); set(ER, -.5, 1.95, 0); P[FL][2] = Math.sin(time * 5) * .4; P[FR][2] = -Math.sin(time * 5) * .4; return P; }
+    if (air && this.act && trailPose(this, P, set, time)) return P;
     if (air) { // arms up, one knee up
       set(WL, .78, 1.95, .12); set(EL, .6, 1.72, 0); set(WR, -.78, 1.95, .12); set(ER, -.6, 1.72, 0);
       P[KL][1] = .78; P[KL][2] = .38; P[FL][1] = .42; P[FL][2] = .2; P[KR][2] = -.02; P[FR][1] = .2; P[FR][2] = -.34;

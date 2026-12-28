@@ -17,7 +17,7 @@ export function pack(s) {
   for (const f of s.f) {
     u8(f.s | (f.fl << 2)); if (f.s === 3) continue;
     u8(f.stress); u8(f.item); u8(f.ammo); u8(f.kills); u8(f.cd); a(f.yaw); for (let i = 0; i < 39; i++) (i % 3 === 2 ? z : m)(f.p[i]);
-    if (f.fl & 16) { u16(f.n); m(f.pos.x); m(f.pos.y); z(f.pos.z); v(f.vel.x); v(f.vel.y); v(f.vel.z); v(f.kick.x); v(f.kick.z); }
+    if (f.fl & 16) { u16(f.n); m(f.pos.x); m(f.pos.y); z(f.pos.z); v(f.vel.x); v(f.vel.y); v(f.vel.z); v(f.kick.x); v(f.kick.z); const q = f.trail; u8((q.side + 1) | ((q.last + 1) << 2) | (q.held ? 16 : 0)); u8(q.wr * 100); }
   }
   if (s.grid) {
     for (let i = 0; i < 140; i += 4) u8(s.tiles[i] | (s.tiles[i + 1] << 2) | (s.tiles[i + 2] << 4) | (s.tiles[i + 3] << 6));
@@ -44,7 +44,7 @@ export function unpack(b) {
       const q = r8(), f = { s: q & 3, fl: q >> 2 };
       if (f.s !== 3) {
         f.stress = r8(); f.item = r8(); f.ammo = r8(); f.kills = r8(); f.cd = r8(); f.yaw = ra(); f.p = new Float32Array(39); for (let j = 0; j < 39; j++) f.p[j] = rm() - (j % 3 === 2 ? FAR : 0);
-        if (f.fl & 16) f.own = { n: r16(), pos: [rm(), rm(), rm() - FAR], vel: [rv(), rv(), rv()], kick: [rv(), rv()] };
+        if (f.fl & 16) f.own = { n: r16(), pos: [rm(), rm(), rm() - FAR], vel: [rv(), rv(), rv()], kick: [rv(), rv()], trail: (q => ({ side: (q & 3) - 1, last: ((q >> 2) & 3) - 1, held: !!(q & 16), wr: r8() / 100 }))(r8()) };
       }
       s.f.push(f);
     }

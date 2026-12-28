@@ -4,16 +4,17 @@ import { daily, didDaily } from '../game/match.js';
 import { play, openShop, openJoin, openName, openSheet, click } from '../game/index.js';
 import { missions } from '../game/missions.js';
 import { Gear, Pencil } from './Icons.jsx';
+import { THEMES } from '../game/core/theme.js';
 import { VERSION } from '../game/net/peer.js';
 import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
 
 export default function MainMenu() {
-  const save = useUi(s => s.save), p = progress(save.xp), done = didDaily();
+  const save = useUi(s => s.save), T = THEMES[useUi(s => s.theme)], p = progress(save.xp), done = didDaily();
   const list = missions(), ready = list.filter(q => q.have >= q.goal).length + (done ? 1 : 0);
   return (
     <div className="scr" id="menu">
       <div>
-        <div className="logo"><h1>LAST ONE<b>FIRED</b></h1></div>
+        <div className="logo">{T && <small>{T.sub}</small>}<h1>{T ? T.logo[0] : 'LAST ONE'}<b>{T ? T.logo[1] : 'FIRED'}</b></h1></div>
         <div className="card badge">
           <button className="name" id="nameButton" onClick={openName}><b className="d">{save.name || 'Add your name'}</b><Pencil /></button>
           <div className="r"><span className="job">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span><small className="career">Wins {save.wins} · Rounds {save.rounds} · Fired {save.fired || 0}</small>
@@ -27,7 +28,7 @@ export default function MainMenu() {
         <span className="sp" />
         <ModeCard kind={save.kind} place={save.place} />
         <button className="b pink" id="friends" onClick={() => { click(); openJoin(); }}>Play with friends</button>
-        <button className="b yel huge" id="play" onClick={play}>PLAY</button>
+        <button className="b yel huge" id="play" onClick={play}>{T ? T.play : 'PLAY'}</button>
       </div>
       <span className="ver">Version {VERSION}</span>
     </div>

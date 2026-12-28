@@ -1,6 +1,6 @@
 # Last One Fired
 
-A floppy office party game for the browser. Nine modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
+A floppy office party game for the browser. Eleven modes, two of them adventures with their own world and look, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
 
 ## Put it online
 
@@ -26,10 +26,11 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 | Folder | What it does |
 | --- | --- |
 | `src/ui` | The screens, as React components: menu, mode picker, characters, room, buttons, results |
-| `src/styles` | Colors, fonts and layout |
+| `src/styles` | Colors, fonts and layout. `theme.css` holds the palace and night looks |
+| `src/assets/fonts` | Letters for the two adventures (free, SIL Open Font License) |
 | `src/game/modes` | The rules of each mode, one file each |
-| `src/game/people` | Characters, hats and how a floppy body moves |
-| `src/game/world` | Places, furniture and the race course |
+| `src/game/people` | Characters, hats, costumes, wall runs and climbing |
+| `src/game/world` | Places, furniture, the race course and the two adventure courses |
 | `src/game/net` | Online rooms |
 | `src/relay.js` | The free relay |
 | `src/game/core` | Saving, sound, controls and the 3D stage |
@@ -40,9 +41,10 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 
 - **A character's colors or price:** `src/game/people/characters.js`
 - **Mode names and texts:** `src/game/modes/index.js`
+- **Names, titles and jokes in Sand Palace and Night Rooftops:** `src/game/core/theme.js`
+- **How many hourglasses and smoke bombs you get:** `KIT` in `src/game/modes/trail.js`
 - **Colors of the places:** `PLACES` at the bottom of `src/game/world/places.js`
 - **Goals needed to win Office Football:** `GOALS` in `src/game/modes/football.js`
-
 - **When overtime starts in Staple Shootout:** `OVERTIME` in `src/game/modes/shoot.js`
 
 ## Online rooms

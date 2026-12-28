@@ -12,11 +12,12 @@ import { world, goFull } from '../core/stage3d.js';
 import { clamp, R, pick, ord } from '../core/util.js';
 import { note, act, firedNews, doneNews, big } from '../fx.js';
 import { WARN, FALLING } from '../world/World.js';
+import { isScene } from '../world/scenes.js';
 import { PLACES } from '../world/places.js';
 import { safeKey, colorOf, newBots } from '../people/looks.js';
 import { RULES, KINDS_OF_PLAY, safeKind } from '../modes/index.js';
 import { track } from '../missions.js';
-import { begin, onStage, standBy, openMenu, backdrop, results, showBoard, settle, remove } from '../match.js';
+import { begin, onStage, standBy, openMenu, backdrop, newLook, results, showBoard, settle, remove } from '../match.js';
 import { advance } from '../loop.js';
 
 const WHY = {
@@ -103,8 +104,8 @@ export function tellFriends() { // 30 pictures a second to every friend in the r
   NET.host.data(pack({
     round: NET.round, t: now, ct: G.ct, state: Math.max(0, STATES.indexOf(G.state)), ex: RULES[G.kind].extra?.() || [0, 0, 0], grid: !world.course, ball: G.ball,
     f: S.all.map(f => (f.hidden ? { s: 3, fl: 0 } : {
-      s: f.state === 'up' ? 0 : f.state === 'down' ? 1 : 2, fl: (f.shield > 0 ? 1 : 0) | (f.spray > 0 ? 2 : 0) | (f.atk > 0 ? 4 : 0) | (f.done ? 8 : 0) | (f.guest && f.state === 'up' ? 16 : 0),
-      stress: Math.ceil(f.stress), item: f.item ? KINDS.indexOf(f.item) + 1 : 0, ammo: f.ammo, kills: f.kills, cd: Math.round((f.diveCd / 1.7) * 100), n: f.guest?.n || 0, yaw: f.yaw, p: f.p, pos: f.pos, vel: f.vel, kick: f.kick
+      s: f.state === 'up' ? 0 : f.state === 'down' ? 1 : 2, fl: (f.shield > 0 ? 1 : 0) | (f.spray > 0 ? 2 : 0) | (f.atk > 0 ? 4 : 0) | (f.done ? 8 : 0) | (f.guest && f.state === 'up' && !f.back ? 16 : 0),
+      stress: Math.ceil(f.stress), item: f.item ? KINDS.indexOf(f.item) + 1 : 0, ammo: f.ammo, kills: f.kills, cd: Math.round((f.diveCd / 1.7) * 100), n: f.guest?.n || 0, yaw: f.yaw, p: f.p, pos: f.pos, vel: f.vel, kick: f.kick, trail: f
     })),
     tiles: world.tiles.map(t => (t.state === FALLING && t.t <= 0 ? WARN : t.state)), panes: world.panes.map(p => p.ok),
     brawl: !RULES[G.kind].loose ? null : { // things lying around and flying
@@ -138,7 +139,7 @@ function hears(m) {
   if (m.t === 'lobby' && Array.isArray(m.list)) {
     Object.assign(NET, { you: m.you, list: m.list.filter(object).slice(0, MAX), place: PLACE_KEYS.includes(m.place) ? m.place : 'auto', kind: safeKind(m.kind), bots: !!m.bots, busy: !!m.live });
     if (!m.live && NET.live) { NET.live = false; stopWatching(); stand(); } drawRoom();
-  } else if (m.t === 'start' && Object.hasOwn(PLACES, m.place) && Object.hasOwn(RULES, m.kind) && Array.isArray(m.seats) && m.seats.length === 8 && Number.isInteger(m.seat) && m.seat >= 0 && m.seat < 8 && (m.seats[m.seat] || m.cup)) {
+  } else if (m.t === 'start' && (Object.hasOwn(PLACES, m.place) || isScene(m.place)) && Object.hasOwn(RULES, m.kind) && Array.isArray(m.seats) && m.seats.length === 8 && Number.isInteger(m.seat) && m.seat >= 0 && m.seat < 8 && (m.seats[m.seat] || m.cup)) {
     Object.assign(NET, { live: true, round: m.r }); startWatching();
     const cup = object(m.cup) && Array.isArray(m.cup.keep) ? { n: clamp(m.cup.n | 0, 1, 3), keep: m.cup.keep.map(k => k | 0), out: {}, seats: m.seats } : null;
     begin({ kind: m.kind, place: m.place, seed: m.seed >>> 0, seats: m.seats.map(s => (object(s) ? s : null)), mine: m.seat, cup, remote: true }); onStage();
@@ -150,7 +151,7 @@ function hears(m) {
     S.me.kills = mine.f; results({ won: mine.p === 1, place: mine.p, total: clamp(m.total | 0, 1, 8), ending: String(m.ending || '').slice(0, 60), rows });
   }
 }
-const rowsOf = l => l.filter(object).slice(0, MAX).map(q => ({ s: q.s | 0, n: String(q.n || '').slice(0, 20), p: clamp(q.p | 0, 1, 8), f: clamp(q.f | 0, 0, 20), c: String(q.c), in: !!q.in }));
+const rowsOf = l => l.filter(object).slice(0, MAX).map(q => ({ s: q.s | 0, n: String(q.n || '').slice(0, 20), p: clamp(q.p | 0, 1, 8), f: clamp(q.f | 0, 0, 250), c: String(q.c), in: !!q.in }));
 function heardNews(t, a, b, c) {
   const { all, me } = S;
   if (t === 'x') { if (all[a] && all[a] !== me) remove(all[a]); return; }
@@ -164,7 +165,7 @@ function stand() { standBy('menu'); NET.staged = JSON.stringify([NET.you, NET.li
 function drawRoom() {
   if (!NET.role || !NET.list.length) return;
   if (!NET.live && (NET.staged !== JSON.stringify([NET.you, NET.list]) || getUi().screen !== 'room')) stand();
-  if (!NET.live) backdrop(NET.place);
+  if (!NET.live) { newLook(); backdrop(NET.place); }
   setUi({ room: { role: NET.role, code: NET.code, list: NET.list.map(q => ({ ...q, n: cleanName(q.n) || 'Guest' })), you: NET.you, place: NET.place, kind: NET.kind, bots: NET.bots, busy: !!NET.busy } });
 }
 export function leaveRoom(msg = '') {

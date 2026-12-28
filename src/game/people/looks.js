@@ -3,6 +3,7 @@ import { CHARACTERS } from './characters.js';
 import { HATS_BY_LEVEL, save, myHat } from '../core/save.js';
 import { clamp, pick, R, shuffle } from '../core/util.js';
 import { cleanName } from '../net/text.js';
+import { dressUp } from './costumes.js';
 
 const SKIN = ['#f6c9a0', '#8d5a3b', '#e9b083', '#c98a5e', '#ffd9b8', '#6f4530'];
 export const BOTS = [['Gary, Sales', 0, '#3d7fe0', '#5b3a22', 'bald'], ['Brenda, HR', 1, '#e0559a', '#1d1a1a', 'bun'], ['Todd, Marketing', 4, '#8a5be0', '#d98a35', 'quiff'], ['Priya, Finance', 3, '#f08a24', '#1d1a1a', 'long'], ['Kevin, IT', 0, '#4aa84a', '#3b2616', 'curly'], ['Linda, Legal', 4, '#d9423f', '#e8c56a', 'long'], ['Marcus, Security', 5, '#56657d', '#1d1a1a', 'short'], ['Doris, Reception', 2, '#33b3c4', '#cfd3d8', 'bun'], ['Steve', 1, '#c7a43a', '#1d1a1a', 'short'], ['Also Steve', 0, '#c7a43a', '#5b3a22', 'short']]
@@ -25,11 +26,11 @@ export function dress(f, s, mine) {
   f.empty = !s; f.human = !!s && s.b === undefined; f.guest = null;
   if (!s) return;
   const bot = f.human ? null : BOTS[clamp(s.b | 0, 0, BOTS.length - 1)];
-  const look = f.human ? lookOf(s.o, clamp(s.h | 0, 0, HATS_BY_LEVEL.length - 1), clamp(s.k | 0, 0, 7)) : s.o ? { ...lookOf(s.o, 0, (s.b | 0) % 8), id: 'c' + s.o + s.b } : bot;
+  const look = dressUp(f.human ? lookOf(s.o, clamp(s.h | 0, 0, HATS_BY_LEVEL.length - 1), clamp(s.k | 0, 0, 7)) : s.o ? { ...lookOf(s.o, 0, (s.b | 0) % 8), id: 'c' + s.o + s.b } : bot);
   if (f.look.id !== look.id) f.restyle(look);
   f.name = mine ? cleanName(s.n || save.name) || 'You' : f.human ? cleanName(s.n) || 'Guest' : bot.name;
 }
-export const colorOf = f => (f.look.shirt === '#fdfcf8' ? '#ffffff' : f.look.shirt);
+export const colorOf = f => { const c = f.look.tag || f.look.shirt; return c === '#fdfcf8' ? '#ffffff' : c; };
 // Bots are called things like "Gary, Sales". People keep their whole name.
 export const shortName = f => (f.human ? f.name : f.name.split(',')[0]);
 export const anyBot = () => pick(BOTS);

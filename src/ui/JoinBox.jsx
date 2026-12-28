@@ -14,6 +14,7 @@ export default function JoinBox() {
     <div className="veil" id="net">
       <div className="sheet card">
         <h2 className="calm">Play with friends</h2>
+        <small>{REACH[relay]}Share the code only with people you know.</small>
         <label><span>Your name</span><input id="name" value={name} onChange={e => setName(e.target.value)} maxLength={12} autoComplete="nickname" spellCheck={false} enterKeyHint="done" ref={nameBox} /></label>
         {join.msg && <p id="msg" role="status">{join.msg}</p>}
         <div className="duo">
@@ -24,7 +25,6 @@ export default function JoinBox() {
           </form>
         </div>
         <button className="b" id="joinBack" onClick={closeJoin}>Back</button>
-        <small>{REACH[relay]}Share the code only with people you know.</small>
       </div>
     </div>
   );

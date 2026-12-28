@@ -8,6 +8,7 @@ import { NONE } from './world/World.js';
 import { RULES } from './modes/index.js';
 import { TEAMS } from './modes/football.js';
 import { look as aim } from './core/input.js';
+import { spin } from './core/spin.js';
 
 const eye = new THREE.Vector3(0, 24, 26), look = new THREE.Vector3(), E = new THREE.Vector3(), L = new THREE.Vector3();
 export const jumpTo = (x, y, z) => eye.set(x, y, z);
@@ -31,7 +32,7 @@ export function moveCamera(dt) {
   if (G.state === 'menu') {
     speed = 1.6; const n = NET.list.length, w = n < 2 ? (wide ? 2.7 : 4.1) : n < 4 ? 6.4 : 8.8, d = Math.max(n < 2 ? 7.4 : 8, w / (.768 * camera.aspect * (wide ? .5 : .95)));
     L.set(n === 2 ? -1.05 : 0, wide ? 1.18 : n < 2 ? .95 : .3, n > 3 ? .6 : 2); E.set(L.x + Math.sin(time * .25) * .5, L.y + d * (n > 3 ? .34 : .13), L.z + d);
-  } else if (G.state === 'shop') { speed = 6; L.set(wide ? -1.75 : 0, wide ? 1.35 : -.75, 2); E.set(wide ? -.4 : 0, 2.3, wide ? 9 : 11.4); }
+  } else if (G.state === 'shop') { speed = 6; L.set(wide ? -1.75 : 0, wide ? 1.35 : -.75, 2); const d = wide ? 7 : 9.4, side = camera.aspect > 1.9 ? -.55 : 0; L.x += side; E.set((wide ? -.4 : 0) + side, 2.3 + Math.sin(spin.tilt) * d * .8, 2 + Math.cos(spin.tilt) * d); }
   else {
     const rule = RULES[G.kind], out = !me.alive && me.outT > 1.6, watch = out && living().filter(f => !f.done).sort((a, b) => a.pos.z - b.pos.z)[0];
     if (rule.view && (!out || world.course)) { rule.view(L, E, out && watch ? watch : me, tall); if (world.course) speed = 5.5; }

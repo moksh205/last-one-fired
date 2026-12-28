@@ -14,7 +14,7 @@ const runners = () => here().filter(f => f.alive);
 const order = () => runners().sort((a, b) => (a.done && b.done ? a.place - b.place : b.done - a.done || a.pos.z - b.pos.z));
 
 export const race = {
-  primary: 'jump', jump: true, think: thinkRace,
+  race: true, primary: 'jump', jump: true, think: thinkRace,
   tip: ['<b>W A S D</b> move', '<b>Space</b> jump', '<b>J</b> or <b>click</b> dive', 'Dive in the air to reach further.'],
   setup() { world.prepare({ course: new Course(scene, G.seed, G.cup ? 6 : 8) }); G.finished = 0; G.limit = 0; },
   spots: () => SPOTS.map(([x, z]) => [x, z, Math.PI]),

@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { PLACES, BLOCKS, carParts } from './places.js';
 import { merged, mesh, paint, toy, box, cyl, ball, cone } from './shapes.js';
 import { cityMaterial, floorPattern, railings } from './looks.js';
+import { SCENES, Backdrop } from './scenes.js';
 import { tier } from '../core/device.js';
 
 export const TW = 14, TH = 10, TS = 2, HX = (TW * TS) / 2, HZ = (TH * TS) / 2;
@@ -67,15 +68,15 @@ export class World {
   setPlace(key) {
     if (this.key !== key) {
       this.key = key;
-      const T = (this.place = PLACES[key]), s = this.scene;
+      const T = (this.place = PLACES[key] || SCENES[key]), s = this.scene;
       for (const d of [...this.desks, ...this.props]) { s.remove(d.mesh); d.mesh.geometry.dispose(); }
-      this.desks = T.blocks.map(([type, x, z, turn], k) => {
+      this.desks = (T.blocks || []).map(([type, x, z, turn], k) => {
         const B = BLOCKS[type], m = mesh(B.parts(k)), rot = turn ? Math.PI : 0;
         s.add(m);
         return { type, x, z, hx: B.hx, hz: B.hz, top: B.top, mesh: m, turn: rot, y: 0, vy: 0, fell: false };
       });
       // Loose props fly when something hits them.
-      this.props = T.props.map(([type, x, z]) => {
+      this.props = (T.props || []).map(([type, x, z]) => {
         const m = mesh(PROP[type]());
         s.add(m);
         return { type, hx: x, hz: z, mesh: m, pos: new THREE.Vector3(), vel: new THREE.Vector3(), spin: new THREE.Vector3(), loose: false, gone: false };
@@ -87,7 +88,9 @@ export class World {
       s.fog.color.set(T.fog);
       this.sun.color.set(T.sun[0]); this.sun.intensity = T.sun[1];
       this.hemi.color.set(T.hemi[0]); this.hemi.groundColor.set(T.hemi[1]); this.hemi.intensity = T.hemi[2];
-      this.frame.geometry = this.rails[key];
+      this.frame.geometry = this.rails[key] ||= merged(T.rail());
+      this.backdrops ||= {}; if (T.scene) this.backdrops[key] ||= new Backdrop(s, key);
+      this.backdrop = T.scene ? this.backdrops[key] : null;
       this.cityLook.set(T.windows);
       for (let i = 0; i < this.city.count; i++) this.city.setColorAt(i, C.set(T.city[(i * 7 + 3) % T.city.length]));
       this.city.instanceColor.needsUpdate = true;
@@ -102,7 +105,10 @@ export class World {
     Object.assign(this, { course, hard, goals, tint });
     this.floorKind(tint || !tier ? 0 : this.place.floor); // called colours and the pitch stay plain
     const grid = !course;
-    this.tileMesh.visible = this.glass.visible = this.frame.visible = this.tower.visible = grid;
+    const own = !this.place.scene; // the adventure worlds bring their own buildings
+    this.tileMesh.visible = this.frame.visible = grid; this.glass.visible = this.tower.visible = grid && own; this.city.visible = own;
+    for (const m of [...this.balloons, ...this.clouds]) m.visible = own;
+    for (const b of Object.values(this.backdrops || {})) b.show(b === this.backdrop, grid);
     this.city.position.z = course ? -45 : 0;
     for (const t of this.tiles) Object.assign(t, { state: SOLID, trap: 0, y: 0, vy: 0, t: 0, rx: 0, rz: 0, step: 0 });
     for (const p of this.panes) { p.ok = grid && panes; p.ghost = goals && p.rot !== 0 && Math.abs(p.z) < 4; }
@@ -229,6 +235,7 @@ export class World {
       if (b.position.y > 17) b.position.y = -16;
       b.position.z = b.userData.z + this.sun.target.position.z;
     }
+    this.backdrop?.update(dt, time, this.sun.target.position.z, this.sun.target.position.y);
     if (this.course) return;
 
     for (const t of this.tiles) {

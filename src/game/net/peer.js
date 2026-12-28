@@ -6,7 +6,7 @@ import { newCode, cleanName } from './text.js';
 import { SERVERS } from './relay.js';
 
 const PRE = 'last-one-fired-v5-';
-export const VERSION = 11, MAX = 8;
+export const VERSION = 12, MAX = 8;
 const options = () => ({ debug: 0, config: { iceServers: SERVERS, sdpSemantics: 'unified-plan' }, ...(window.__lofPeer || {}) }); // __lofPeer: a test server
 
 // Text messages can arrive out of order, so each has a number and waits for its turn.

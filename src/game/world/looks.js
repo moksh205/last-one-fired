@@ -27,7 +27,7 @@ export function cityMaterial() {
   return { material: m, set: ([glass, lamp, dark]) => { u.uGlass.value.set(glass); u.uLamp.value.set(lamp); u.uDark.value = dark; } };
 }
 
-// kind: 0 plain, 1 carpet, 2 roof slabs, 3 asphalt with painted bays, 4 wooden boards.
+// kind: 0 plain, 1 carpet, 2 roof slabs, 3 asphalt with painted bays, 4 wooden boards, 5 palace mosaic, 6 old roof tiles.
 export function floorPattern(material) {
   const u = { uKind: { value: 0 } };
   patch(material, u, 'vFloor = position.xz + instanceMatrix[3].xz; vLocal = position.xz; vUp = normal.y;',
@@ -46,6 +46,14 @@ export function floorPattern(material) {
         float bay = step(abs(fract(vFloor.x / 3.0) - .5), .025) * step(3.6, z) * step(z, 8.0);
         float middle = step(z, .16) * step(fract(vFloor.x / 2.6), .55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92), max(bay, middle) * .8);
+      } else if (uKind == 5) {
+        vec2 g = abs(fract(vFloor / 2.0) - .5); float s = min(max(g.x, g.y), (g.x + g.y) * .7071);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .33, .31), step(s, .2) * .85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .47, .05), step(s, .1) * .9);
+        diffuseColor.rgb *= (1.0 - .3 * step(abs(s - .34), .014)) * (1.0 + grain * .07);
+      } else if (uKind == 6) {
+        vec2 t = vec2(vFloor.x / .5, vFloor.y / .62 + mod(floor(vFloor.x / .5), 2.0) * .5), c = fract(t);
+        diffuseColor.rgb *= (.88 + .2 * hash21(floor(t))) * (1.0 - .26 * max(step(.9, c.x), step(.88, c.y)));
       } else if (abs(vFloor.x) < 6.0 && abs(vFloor.y) < 4.0) { // the rug
         diffuseColor.rgb *= 1.0 + grain * .13;
         diffuseColor.rgb *= 1.0 - .07 * step(.8, fract((vFloor.x + vFloor.y) * 2.5));

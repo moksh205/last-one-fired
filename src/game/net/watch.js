@@ -36,7 +36,7 @@ export function watch(dt, now) {
     while (q.length > 1 && q[1].t <= W.rt) q.shift();
     const A = q[0], B = q[1] || A, a = B === A ? 0 : clamp((W.rt - A.t) / (B.t - A.t), 0, 1), ahead = foresee(newest, dt);
     if (world.course) { const goal = newest.ct + ahead; W.ct = W.ct === null || Math.abs(goal - W.ct) > .5 ? goal : W.ct + dt + (goal - W.ct - dt) * Math.min(1, dt * 4); G.ct = W.ct; world.course.update(W.ct); }
-    show(A, B, a, dt, newest); rule.readExtra?.((a < .5 ? A : B).ex);
+    show(A, B, a, dt, newest); rule.readExtra?.((a < .5 ? A : B).ex); rule.local?.(dt);
   }
   for (const s of S.stinks) stinkBits(s, dt);
   if (G.gust > 0) gustBits();
@@ -58,7 +58,7 @@ Object.assign(ghost, { pos: new THREE.Vector3(), vel: new THREE.Vector3(), kick:
 function foresee(s, dt) {
   const i = S.all.indexOf(S.me), own = s.f[i]?.own, log = W.log; if (!own) { W.own = null; const l = log.length ? Math.min(.25, log.slice(-12).reduce((t, e) => t + e.dt, 0)) : .1; return l * .7; }
   const n = NET.n - ((NET.n - own.n) & 65535); let ahead = 0;
-  ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1];
+  ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1]; Object.assign(ghost, own.trail);
   const g = world.ground(ghost.pos.x, ghost.pos.z, ghost.pos.y); ghost.ground = g !== NONE && ghost.pos.y <= g + .06 && own.vel[1] <= .05;
   for (const e of log) {
     if (e.n <= n) continue; ahead += e.dt; if (G.state !== 'play' || ghost.lost || S.me.done) continue;

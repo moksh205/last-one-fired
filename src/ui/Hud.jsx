@@ -8,7 +8,8 @@ import { RULES } from '../game/modes/index.js';
 import { TEAMS } from '../game/modes/football.js';
 import { ord } from '../game/core/util.js';
 import { pause } from '../game/index.js';
-import { Dive, Fist, Jump, Boot, Aim as Aim2 } from './Icons.jsx';
+import { THEMES } from '../game/core/theme.js';
+import { Dive, Fist, Jump, Boot, Aim as Aim2, Hourglass, Smoke, Gem, Purse, Eye } from './Icons.jsx';
 
 const clock = n => `${(n / 60) | 0}:${String(n % 60).padStart(2, '0')}`;
 
@@ -18,7 +19,7 @@ function Count() {
   if (kind === 'ball') return null;
   return (
     <div className="topl card">
-      {kind === 'race' || kind === 'hill' ? <p><span className="d">{info?.rank ? ord(info.rank) : '–'}</span>of {info?.total || faces.length}</p> : <p><span className="d">{left}</span>still employed</p>}
+      {RULES[kind].race ? <p><span className="d">{info?.rank ? ord(info.rank) : '–'}</span>of {info?.total || faces.length}</p> : <p><span className="d">{left}</span>still employed</p>}
       <div id="faces">{faces.map((f, i) => <i key={i} className={f.out ? 'x' : f.done ? 'ok' : ''} style={{ background: f.color }} />)}</div>
       {stage > 0 && <small>Round {stage} of 3</small>}
     </div>
@@ -29,10 +30,20 @@ function Middle() {
   const { kind, weapon, ammo, stress } = useUi(s => s.hud), info = useUi(s => s.info);
   if (stress) return <div className="botm card"><div><span className="d">{weapon}</span><span>{ammo}</span></div><div className="st"><span>Stress</span><span ref={bind('stressNumber')}>0%</span></div><span className="bar"><i ref={bind('stress')} /></span></div>;
   if (!info) return null;
-  if (kind === 'race' || kind === 'hill') return <div className="goal card track">{info.dots?.map(d => <i key={d.id} className={d.me ? 'me' : ''} style={{ left: d.at * 100 + '%', background: d.color }} />)}<b className="flag" />{info.limit > 0 && <span className="limit">{info.limit}s left</span>}</div>;
+  if (RULES[kind].race) return <div className="goal card track">{info.dots?.map(d => <i key={d.id} className={d.me ? 'me' : ''} style={{ left: d.at * 100 + '%', background: d.color }} />)}<b className="flag" />{info.limit > 0 && <span className="limit">{info.limit}s left</span>}</div>;
   if (kind === 'says') return <div className="goal card call"><span className="d"><i style={{ background: info.call.color }} />{info.call.text}</span><span className="bar"><i style={{ width: info.left * 100 + '%', background: info.call.color }} /></span></div>;
   if (kind === 'ball') return <div className="goal score">{[0, 1].map(t => <b key={t} className="d" style={{ background: TEAMS[t][1], order: t * 2 }}>{info.score[t]}{info.team === t && <small>You</small>}</b>)}<span className="card d" style={{ order: 1 }}>{info.last ? 'Last goal' : clock(info.left)}</span></div>;
   return <div className="goal card small"><span className="d">{info.text}</span></div>;
+}
+// Adventures: what you have left, what you collected, and the eye that opens when a guard notices you.
+const EYES = { on: 'Someone is looking…', hot: 'Get out of the light!', safe: 'Hidden' };
+function Quest() {
+  const info = useUi(s => s.info), palace = useUi(s => s.theme) === 'palace', T = THEMES[palace ? 'palace' : 'night']; if (!info || info.gems === undefined) return null;
+  const Kit = palace ? Hourglass : Smoke, Loot = palace ? Gem : Purse;
+  return <>
+    <div className="bag topl card"><span aria-label={`${T.keep}: ${info.kit}`}>{[0, 1, 2].map(i => <i key={i} className={i < info.kit ? '' : 'used'}><Kit /></i>)}</span><span aria-label={T.gems[1]}><Loot /><b className="d">{info.gems}</b></span></div>
+    <div id="eye" className={info.eye} role="status">{info.eye && <><Eye safe={info.eye === 'safe'} /><small>{EYES[info.eye]}</small></>}</div>
+  </>;
 }
 function Feed() {
   const feed = useUi(s => s.feed);
@@ -85,7 +96,7 @@ export default function Hud() {
   const { spec, online, fpp } = useUi(s => s.hud), tip = useUi(s => s.tip);
   return (
     <div id="hud" className={spec ? 'gone' : ''}>
-      {fpp && <Aim />}<Thumbs /><Count /><Middle /><Emotes />
+      {fpp && <Aim />}<Thumbs /><Count /><Middle /><Quest /><Emotes />
       <button className="b" id="pause" onClick={pause}>{online ? 'Menu' : 'Pause'}</button>
       <Feed />
       <div id="tip" className={tip ? 'on' : ''}>{tip && RULES[tip]?.tip.map((t, i) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}</div>
