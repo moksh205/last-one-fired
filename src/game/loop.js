@@ -3,8 +3,12 @@ import { G, S, NET } from './core/state.js';
 import { renderer, scene, camera, watchSpeed } from './core/stage3d.js';
 import { tick, showInfo } from './match.js';
 import { watch } from './net/watch.js';
-import { tellFriends } from './net/room.js';
+import { tellFriends, goOn } from './net/room.js';
 import { moveCamera, markPeople } from './camera.js';
+import { spectate } from './spectate.js';
+import { drawCords } from './people/cord.js';
+import { drawCapes } from './people/cape.js';
+import { drawMaps } from './radar.js';
 import { drawPeople } from './weapons.js';
 import { save } from './core/save.js';
 import { setUi } from './core/store.js';
@@ -19,6 +23,7 @@ function countFrames(now) {
   if (save.fps) setUi({ fps: Math.round((frames * 1000) / (now - since)) }); frames = 0; since = now;
 }
 export function advance(dt) {
+  if (G.hold > 0) { G.hold -= dt; if (G.hold <= 0) goOn(); if (NET.live) tellFriends(); return; } // a new host waits for everybody
   let g = dt; if (G.stop > 0) { G.stop -= dt; g = dt * .08; } // a tiny pause on big hits
   acc += g; let n = 0; while (acc >= 1 / 60 && n++ < 6) { remember(); tick(1 / 60); acc -= 1 / 60; } if (n >= 6) acc = 0;
   if (NET.live) tellFriends();
@@ -28,7 +33,7 @@ function frame(now) {
   if (!G.paused) {
     const guest = NET.live && NET.role === 'guest'; // a friend's browser already blends the host's pictures
     watchSpeed(dt); if (guest) watch(dt, now); else advance(dt);
-    showInfo(dt); if (!guest) blend(clamp(acc * 60, 0, 1)); moveCamera(dt); drawPeople(); markPeople(); labels(dt);
+    showInfo(dt); if (!guest) blend(clamp(acc * 60, 0, 1)); spectate(dt); moveCamera(dt); drawPeople(); drawCords(dt); drawCapes(dt); markPeople(); labels(dt); drawMaps(dt);
   }
   renderer.render(scene, camera); restore();
 }

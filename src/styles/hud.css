@@ -46,7 +46,8 @@
 #cross i{position:absolute;inset:32%;border-radius:50%;border:.14rem solid currentColor}
 #hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 6rem 1.5rem var(--red)}
 #aimhint{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:1rem;padding:.4rem .9rem;white-space:nowrap}
-#look{display:none}.touch #look{display:block;position:absolute;right:0;top:0;width:50%;height:100%;pointer-events:auto;touch-action:none}.gone #look,.gone #cross,.gone #aimhint{display:none}
+#look{display:none}.touch #look{display:block;position:absolute;right:0;top:0;width:50%;height:100%;pointer-events:auto;touch-action:none}.gone #look,.gone #cross,.gone #aimhint{display:none}.touch .out #look,.touch #hud.out #look{display:block;width:100%}
+#front{position:absolute;right:var(--sr);top:calc(var(--st) + 3.5rem);width:3.2rem;height:3.2rem;display:grid;place-items:center;padding:0;z-index:2}#front svg{width:1.8rem;height:1.8rem}#front~#feed{top:calc(var(--st) + 7.4rem)}
 
 /* Thumbs: stick on the left, big buttons on the right */
 #pad,.tb,#knob{display:none}
@@ -60,3 +61,9 @@
 .touch .botm{bottom:auto;top:var(--st);width:min(15rem,calc(34*var(--vw)));padding:.35rem .7rem .5rem}.touch .botm div{margin-bottom:.15rem;font-size:max(12px,.9rem)}.touch .botm .d{font-size:1.1rem}.touch .botm .st{display:none}.touch .botm .bar{height:.95rem}.touch #tip{display:none}
 .touch .tiny #bHit{width:6.8rem;height:6.8rem;bottom:calc(var(--sb) + 3.4rem)}.touch .tiny #bDive{right:calc(var(--sr) + 7.4rem);width:5.6rem;height:5.6rem}
 .tall .goal{top:calc(var(--st) + 5.6rem)}.tall .track,.tall .call{width:calc(80*var(--vw))}
+
+/* After you are out: who you watch. And news about the room, like a host who left. */
+#watch{position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:center;gap:.6rem;pointer-events:auto}#watch .b{width:3.6rem;height:3.6rem;display:grid;place-items:center;padding:0;flex:none}#watch .b svg{width:1.8rem;height:1.8rem}
+#watch p{min-width:min(13rem,calc(34*var(--vw)));text-align:center;display:grid;gap:.1rem;padding:.4rem 1.1rem .55rem;background:#221650f0;border-color:#ffffff40;color:#fff;white-space:nowrap}#watch small{color:#c9c0f5;font-size:max(12px,.9rem)}#watch b{font-size:1.5rem;font-weight:400;display:flex;gap:.5rem;align-items:center;justify-content:center}#watch b i{width:1rem;height:1rem;border-radius:50%;border:.13rem solid #fff}
+#news{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);z-index:30;display:flex;gap:.8rem;align-items:center;padding:.9rem 1.5rem 1rem;background:#221650f5;border-color:#ffffff50;color:#fff;font-size:1.3rem;text-align:center;max-width:min(34rem,calc(88*var(--vw)));width:max-content;pointer-events:none;animation:news .25s both}
+#news i{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;border:.25rem solid #ffffff40;border-top-color:#fff;animation:turn .8s linear infinite}@keyframes news{from{opacity:0;transform:translate(-50%,-30%)}}@keyframes turn{to{rotate:360deg}}

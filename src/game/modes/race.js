@@ -46,7 +46,7 @@ export const race = {
   },
   extra: () => [G.finished, 0, Math.max(0, G.limit) * 100],
   readExtra([a, , c]) { G.finished = a; G.limit = c / 100; },
-  view(L, E, me, tall) { const { x, z } = me.centre, y = me.alive ? me.base || 0 : 0; L.set(x * .72, y + 1, z - 5.6); E.set(x * .66, y + 8.6 * tall, z + 9.8 * tall); world.focus(0, y, z - 7); world.course.clearView(z); }
+  view(L, E, me, tall) { const { x, z } = me.centre, y = me.alive ? me.base || 0 : 0; L.set(x * .72, y + 1, z - 5.6); E.set(x * .66, y + 8.6 * tall, z + 9.8 * tall); world.focus(0, y, z - 7); }
 };
 
 // Donut Hill: a race that keeps going up, with three ramps of rolling donuts.

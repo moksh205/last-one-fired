@@ -60,7 +60,7 @@
 .note{display:grid;gap:.1rem;text-align:center;padding:.5rem .8rem .6rem}.note .d{font-size:1.3rem}.note small{color:var(--mut);font-size:max(12px,.85rem)}
 
 /* During the run */
-:is([data-theme=palace],[data-theme=night]) :is(.topl.card,.goal.card:not(.track),#spec){background:var(--star),var(--glass);border-color:var(--edge);color:#fff3d8;box-shadow:0 .5rem 1.2rem var(--shade)}
+:is([data-theme=palace],[data-theme=night]) :is(.topl.card,.goal.card:not(.track),#spec,#news,#watch p){background:var(--star),var(--glass);border-color:var(--edge);color:#fff3d8;box-shadow:0 .5rem 1.2rem var(--shade)}
 :is([data-theme=palace],[data-theme=night]) .topl small{color:var(--dim)}:is([data-theme=palace],[data-theme=night]) #feed div{background:var(--glass);border-radius:calc(var(--cut)*.5);border-left:.2rem solid var(--edge)}
 :is([data-theme=palace],[data-theme=night]) .track{background:linear-gradient(90deg,#d9a24a,#f6dc9c);border-color:var(--deep);border-radius:var(--cut);box-shadow:inset 0 0 0 .14rem var(--edge),0 .3rem .9rem var(--shade)}[data-theme=night] .track{background:linear-gradient(90deg,#2a3170,#6a63b4)}
 :is([data-theme=palace],[data-theme=night]) .flag{background:linear-gradient(#ffd976,#c98a1c);border-radius:50% 50% .2rem .2rem/60% 60% .2rem .2rem;width:1.7rem;border-color:var(--deep);box-shadow:inset 0 -.1rem 0 .32rem #0000,inset 0 0 0 .22rem #fff3}
@@ -81,7 +81,7 @@
 
 /* The curtain that sweeps across when the world changes */
 #wipe{position:absolute;inset:-12% -60%;pointer-events:none;z-index:8;transform:translateX(-130%);animation:wipe 1s cubic-bezier(.6,0,.35,1) both;background:linear-gradient(100deg,#0000,var(--wa) 14%,var(--wb) 30% 70%,var(--wa) 86%,#0000);--wa:#7cc0ff;--wb:#2f8bff}[data-theme=palace] #wipe{--wa:#f6d79a;--wb:#d9984a}[data-theme=night] #wipe{--wa:#2f3b82;--wb:#0b0f2c}
-@keyframes wipe{0%{transform:translateX(-72%)}100%{transform:translateX(72%)}}
+@keyframes wipe{0%{transform:translateX(-76%)}100%{transform:translateX(76%)}}
 @media(prefers-reduced-motion:reduce){#wipe{display:none}}
 .quests{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.quests .mode.art .shot{aspect-ratio:3.9}.quests .mode.art b.d{font-size:1.6rem}.fresh{position:absolute;right:.35rem;top:.35rem;background:var(--yel);color:var(--ink);border-radius:.5rem;padding:.12rem .5rem;font-size:max(12px,.85rem)}.quests .mode{position:relative}
 .group{text-align:left;color:var(--mut);margin-bottom:-.35rem}.tiny .group{display:none}.tall .quests{grid-template-columns:1fr}

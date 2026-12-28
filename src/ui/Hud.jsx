@@ -1,15 +1,19 @@
 // Everything on the screen while you play.
 import { useEffect, useRef, useState } from 'react';
-import { bind, useUi } from '../game/core/store.js';
+import { bind, useUi, getUi } from '../game/core/store.js';
 import { press, stickHandlers, resetInput, turn } from '../game/core/input.js';
 import { spotOf } from '../game/core/stage3d.js';
 import { touch } from '../game/core/device.js';
 import { RULES } from '../game/modes/index.js';
 import { TEAMS } from '../game/modes/football.js';
 import { ord } from '../game/core/util.js';
-import { pause } from '../game/index.js';
+import { pause, watchNext, straight } from '../game/index.js';
+import { turnView } from '../game/core/orbit.js';
+import { thumbSlow } from '../game/modes/squad.js';
 import { THEMES } from '../game/core/theme.js';
-import { Dive, Fist, Jump, Boot, Aim as Aim2, Hourglass, Smoke, Gem, Purse, Eye } from './Icons.jsx';
+import CityHud from './City.jsx';
+import SquadHud, { SquadThumbs } from './Squad.jsx';
+import { Dive, Fist, Jump, Boot, Aim as Aim2, Hourglass, Smoke, Gem, Purse, Eye, Left, Right, Turn, Star, Cord } from './Icons.jsx';
 
 const clock = n => `${(n / 60) | 0}:${String(n % 60).padStart(2, '0')}`;
 
@@ -49,11 +53,11 @@ function Feed() {
   const feed = useUi(s => s.feed);
   return <div id="feed" role="log">{feed.map(n => <div key={n.id}>{n.parts.map((p, i) => <span key={i} className={p.cls || ''}>{p.t}</span>)}</div>)}</div>;
 }
-// Dragging turns your head, also while the thumb rests on the shoot button.
+// Dragging turns your head, or the camera around you. In first person also while the thumb rests on the shoot button.
 const spots = new Map();
 const drag = {
   down: e => { spots.set(e.pointerId, spotOf(e)); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* old browser */ } },
-  move: e => { const was = spots.get(e.pointerId); if (!was) return; const now = spotOf(e); spots.set(e.pointerId, now); turn((now[0] - was[0]) * .007, (now[1] - was[1]) * .005); },
+  move: e => { const was = spots.get(e.pointerId); if (!was) return; const now = spotOf(e), dx = now[0] - was[0], dy = now[1] - was[1]; spots.set(e.pointerId, now); const { hud, watch } = getUi(); hud.fpp && !watch ? turn(dx * .007 * thumbSlow(), dy * .005 * thumbSlow()) : turnView(dx * .009, dy * .006); },
   up: e => spots.delete(e.pointerId)
 };
 function Aim() {
@@ -65,7 +69,7 @@ function Aim() {
   </>;
 }
 function Thumbs() {
-  const { primary, kick, fpp } = useUi(s => s.hud), knob = useRef(null), dot = useRef(null), pad = useRef(null);
+  const { primary, kick, fpp, fly, kind } = useUi(s => s.hud), city = RULES[kind].open, doing = useUi(s => s.info?.act), knob = useRef(null), dot = useRef(null), pad = useRef(null);
   const handlers = useRef(null);
   useEffect(() => resetInput, []);
   handlers.current ||= stickHandlers((x, y, dx, dy) => {
@@ -75,10 +79,10 @@ function Thumbs() {
   const hold = name => { const off = e => { press(name, false); e.currentTarget.classList.remove('on'); }; return { onPointerDown: e => { e.preventDefault(); press(name, true); e.currentTarget.classList.add('on'); }, onPointerUp: off, onPointerCancel: off, onPointerLeave: off }; };
   const shot = hold('a'), aimShot = fpp && { onPointerDown: e => { shot.onPointerDown(e); drag.down(e); }, onPointerMove: drag.move, onPointerUp: e => { shot.onPointerUp(e); drag.up(e); }, onPointerCancel: e => { shot.onPointerCancel(e); drag.up(e); }, onPointerLeave: shot.onPointerLeave };
   return <>
-    {fpp && <div id="look" onPointerDown={drag.down} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up} />}
+    <div id="look" onPointerDown={drag.down} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up} />
     <div id="pad" ref={pad} {...handlers.current} /><div id="knob" ref={knob} hidden><i ref={dot} /></div>
-    <button className="b tb blue" id="bDive" ref={bind('dive')} {...hold('b')}>{fpp ? <><Jump />Jump</> : <><Dive />Dive</>}</button>
-    <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...(aimShot || shot)}>{fpp ? <><Aim2 />Shoot</> : primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
+    <button className="b tb blue" id="bDive" ref={bind('dive')} {...hold('b')}>{city ? (doing === 'start' ? <><Star />Start</> : doing === 'zip' ? <><Dive />Zip</> : <><Fist />Hit</>) : fpp ? <><Jump />Jump</> : <><Dive />Dive</>}</button>
+    <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...(aimShot || shot)}>{fpp ? <><Aim2 />Shoot</> : city && fly && kind === 'hero' ? <><Cord />Swing</> : primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
   </>;
 }
 function Emotes() {
@@ -92,15 +96,27 @@ function Emotes() {
     </div>
   );
 }
-export default function Hud() {
-  const { spec, online, fpp } = useUi(s => s.hud), tip = useUi(s => s.tip);
+// You are out, or you finished: who you are watching, and arrows to look at somebody else.
+function Watching() {
+  const w = useUi(s => s.watch), open = useUi(s => !s.stop && s.screen === 'hud'); if (!w || !open) return null;
   return (
-    <div id="hud" className={spec ? 'gone' : ''}>
-      {fpp && <Aim />}<Thumbs /><Count /><Middle /><Quest /><Emotes />
+    <div id="watch">
+      {w.more && <button className="b ic" onClick={() => watchNext(-1)} aria-label="Watch the one before"><Left /></button>}
+      <p className="card" role="status"><small>{w.line}. Watching</small><b className="d"><i style={{ background: w.color }} />{w.name}</b></p>
+      {w.more && <button className="b ic" onClick={() => watchNext(1)} aria-label="Watch the next one"><Right /></button>}
+    </div>
+  );
+}
+export default function Hud() {
+  const { spec, online, fpp, kind } = useUi(s => s.hud), city = RULES[kind].open, squad = !!RULES[kind].drive, down = useUi(s => !!s.info?.sq?.dead), tip = useUi(s => s.tip), out = useUi(s => !!s.watch), turned = useUi(s => s.turned && s.screen === 'hud' && !s.stop);
+  return (
+    <div id="hud" className={(spec || out || down ? 'gone' : '') + (out ? ' out' : '')}>
+      {fpp && <Aim />}<Thumbs />{squad && <SquadThumbs />}{city ? <CityHud /> : squad ? <SquadHud /> : <><Count /><Middle /><Quest /></>}{!squad && <Emotes />}
       <button className="b" id="pause" onClick={pause}>{online ? 'Menu' : 'Pause'}</button>
+      {turned && <button className="b ic" id="front" onClick={straight} aria-label="Turn the camera back"><Turn /></button>}
       <Feed />
-      <div id="tip" className={tip ? 'on' : ''}>{tip && RULES[tip]?.tip.map((t, i) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}</div>
-      {spec && <p id="spec" role="status">{spec}</p>}
+      <div id="tip" className={tip ? 'on' : ''}>{tip && RULES[tip]?.tip.map((t, i) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}{tip && !fpp && <p><b>Q</b> <b>E</b> or hold right click: turn the camera</p>}</div>
+      {spec ? <p id="spec" role="status">{spec}</p> : <Watching />}
     </div>
   );
 }

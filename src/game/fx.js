@@ -15,7 +15,7 @@ export const buzz = ms => { if (touch && save.sound) try { navigator.vibrate?.(m
 
 // who: the people involved hear it loud, everyone else quiet. null: everyone loud.
 export function snd(name, who = null, loud = 1, quiet = .35) {
-  const v = !who || who.includes(S.me) ? loud : quiet;
+  const v = !who || who.includes(S.me) || (S.seen && who.includes(S.seen)) ? loud : quiet; // the person you watch sounds close too
   if (v) sfx[name](v);
   emit('s', name, who && who.map(seat), loud, quiet);
 }
@@ -36,7 +36,7 @@ export const BOOM = {
 };
 export function boom(key, x, y, z) { bits.burst(x, y, z, ...BOOM[key]); emit('b', key, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2)); }
 export function shake(n, who = null) {
-  if (!who || who.includes(S.me)) G.shake = Math.min(1, Math.max(G.shake, n));
+  if (!who || who.includes(S.me) || (S.seen && who.includes(S.seen))) G.shake = Math.min(1, Math.max(G.shake, n));
   if (who?.includes(S.me)) buzz(28);
   emit('h', +n.toFixed(2), who && who.map(seat));
 }
@@ -68,9 +68,11 @@ function post(parts) {
 }
 const nameTag = f => ({ t: f.name, cls: human(f) ? (f === S.me ? 'me' : 'pal') : '' });
 export const note = text => { post([{ t: text }]); emit('n', text); };
-export function firedNews(by, f) { post(by ? [nameTag(by), { t: ' fired ' }, nameTag(f)] : [nameTag(f), { t: ' fell off the job' }]); roster(); if (f === S.me && (NET.role || G.cup)) watching(); }
+export function firedNews(by, f) { post(by ? [nameTag(by), { t: ' fired ' }, nameTag(f)] : [nameTag(f), { t: ' fell off the job' }]); roster(); }
 export function doneNews(f) { post([nameTag(f), { t: ` finished ${ord(f.place)}` }]); roster(); }
-export const watching = () => hud({ spec: `You finished ${ord(S.me.place)}. Watching the rest.` });
+// A card in the middle of the screen about the room itself. busy: it stays until the next one.
+let newsT = 0;
+export function news(text, busy = false) { clearTimeout(newsT); setUi({ news: text ? { text, busy } : null }); if (text && !busy) newsT = setTimeout(() => setUi({ news: null }), 3600); }
 
 /* ---------- The panels around the screen ---------- */
 export const hud = patch => setUi({ hud: { ...getUi().hud, ...patch } });
@@ -99,7 +101,7 @@ export function stinkBits(s, dt) {
 
 // Plays one effect from the host's list, after checking it.
 export function act(e, news) {
-  const [t, a, b, c, d, g] = e, f = S.all[a], text = x => String(x).slice(0, 60), mine = l => !Array.isArray(l) || l.includes(seat(S.me));
+  const [t, a, b, c, d, g] = e, f = S.all[a], text = x => String(x).slice(0, 60), mine = l => !Array.isArray(l) || l.includes(seat(S.me)) || (S.seen && l.includes(seat(S.seen)));
   if (t === 's') { const v = clamp(+(mine(b) ? c : d) || 0, 0, 1); if (v && Object.hasOwn(sfx, a)) sfx[a](v); }
   else if (t === 'b') { if (Object.hasOwn(BOOM, a) && [b, c, d].every(Number.isFinite)) boom(a, b, c, d); }
   else if (t === 'y') { if (f) say(f, text(b)); }

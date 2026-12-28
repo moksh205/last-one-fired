@@ -11,7 +11,7 @@ export const EASY = .65, BRUTAL = 1.2;
 
 export const save = {
   xp: 0, hat: 0, wins: 0, rounds: 0, sound: true, coins: 50, own: ['classic'], outfit: 'classic', guns: [], chutes: 0,
-  place: 'auto', kind: 'brawl', dayDone: 0, streak: 0, skill: .88, hard: 1, name: '', seen: [], fired: 0, gfx: 'auto', music: 1, effects: 1, shake: true, fps: false, missions: null
+  place: 'auto', kind: 'brawl', dayDone: 0, streak: 0, skill: .88, hard: 1, name: '', seen: [], fired: 0, gfx: 'auto', music: 1, effects: 1, shake: true, aim: 1, power: 'smoke', fps: false, missions: null
 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('lof1') || '{}')); } catch { /* private mode */ }
 

@@ -13,7 +13,7 @@ import Hud from './ui/Hud.jsx';
 import { Results, Board, AskAgain, PauseMenu } from './ui/Panels.jsx';
 
 export default function App() {
-  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), naming = useUi(s => s.naming), sheet = useUi(s => s.sheet), fps = useUi(s => (s.save?.fps ? s.fps : 0)), big = useUi(s => s.big), where = useUi(s => s.where), wipe = useUi(s => s.wipe), rewind = useUi(s => s.rewind), back = useRef(null);
+  const canvas = useRef(null), labels = useRef(null), view = useUi(s => s.view), screen = useUi(s => s.screen), join = useUi(s => s.join), modes = useUi(s => s.modes), stop = useUi(s => s.stop), naming = useUi(s => s.naming), sheet = useUi(s => s.sheet), fps = useUi(s => (s.save?.fps ? s.fps : 0)), big = useUi(s => s.big), where = useUi(s => s.where), news = useUi(s => s.news), wipe = useUi(s => s.wipe), rewind = useUi(s => s.rewind), back = useRef(null);
   useEffect(() => { if (rewind) back.current?.animate?.([{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1.1, offset: .25 }, { opacity: .85, scale: .8, offset: .75 }, { opacity: 0, scale: .6 }], { duration: 1000, easing: 'ease-in-out' }); }, [rewind]);
   useEffect(() => { boot(canvas.current, labels.current); }, []);
   const style = { width: view.w || '100%', height: view.h || '100%', transform: view.side ? `translateX(${view.h}px) rotate(90deg)` : undefined, '--vw': (view.w || innerWidth) / 100 + 'px' };
@@ -35,6 +35,7 @@ export default function App() {
       {screen === 'board' && <Board />}
       {screen === 'end' && <Results />}
       {stop && <PauseMenu />}
+      {news && <div id="news" key={news.text} className={'card' + (news.busy ? ' busy' : '')} role="status">{news.busy && <i />}<span>{news.text}</span></div>}
       {wipe > 0 && <div id="wipe" key={wipe} />}
     </div>
     {join && <JoinBox key={join.code} />}

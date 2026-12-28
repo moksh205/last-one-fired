@@ -4,7 +4,8 @@ import { G, S, NET } from './core/state.js';
 import { save, store, level, myHat, HATS_BY_LEVEL } from './core/save.js';
 import { setUi, getUi } from './core/store.js';
 import * as stage from './core/stage3d.js';
-import { listen } from './core/input.js';
+import { listen, lockMouse, look as aimLook } from './core/input.js';
+import { touch } from './core/device.js';
 import { Fighter } from './people/Fighter.js';
 import { lookOf, BOTS } from './people/looks.js';
 import { CHARACTERS, GUNS, CHUTE, FREE } from './people/characters.js';
@@ -20,6 +21,10 @@ import { cleanName } from './net/text.js';
 import { watchState } from './net/watch.js';
 import { bits } from './core/stage3d.js';
 import { setTheme } from './core/theme.js';
+import { watchNext } from './spectate.js';
+import { askSquad, order, shopKeys, openShop2, zoomed } from './modes/squad.js';
+import { ask, choose, quit as giveUp, cityNow, bookNow, myCity, findsNow, chosen } from './modes/open.js';
+import { straight } from './core/orbit.js';
 import { listenSpin, nudge, faceFront } from './core/spin.js';
 import { dressUp } from './people/costumes.js';
 
@@ -30,10 +35,10 @@ export function boot(canvasBox, labelBox) {
   mountLabels(labelBox); if (started) return; started = true;
   S.me = S.all[0]; for (const k of FREE) if (!save.own.includes(k)) save.own.push(k); save.kind = safeKind(save.kind); store();
   audio.mix(save.music, save.effects); setTheme(RULES[save.kind]?.theme); match.openMenu(); moveCamera(9);
-  listen({ pause, sound: toggleSound }); listenSpin(canvasBox);
+  listen({ pause, sound: toggleSound, watch: watchNext, map: toggleMap, buyKey: () => toggleShop(), numberKey: shopKeys, slowBy: () => 1 - zoomed() * .62 }); listenSpin(canvasBox);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play' && !G.paused && !NET.role) pause(); else audio.pause(true); } else if (!G.paused) audio.pause(false); });
   startLoop(); room.fromLink();
-  if (/dev/.test(location.hash)) window.__lof = { G, S, NET, save, match, room, stage, world: stage.world, advance, getUi, setUi, RULES, watchState, Fighter, lookOf, CHARACTERS };
+  if (/dev/.test(location.hash)) window.__lof = { G, S, NET, save, match, room, stage, world: stage.world, advance, getUi, setUi, RULES, watchState, Fighter, lookOf, CHARACTERS, open: { bookNow, quit: giveUp, cityNow, choose, look: (y, p) => { aimLook.yaw = y; aimLook.pitch = p; } } };
 }
 
 /* ---------- Menu ---------- */
@@ -58,12 +63,24 @@ export function saveName(name) { save.name = cleanName(name); store(); closeName
 
 /* ---------- During and after a round ---------- */
 export function pause() {
-  const { screen, stop } = getUi(); if (screen !== 'hud' && !stop) return;
+  const { screen, stop, map } = getUi(); if (map) return toggleMap(); if (screen !== 'hud' && !stop) return;
   if (!NET.role) { G.paused = !stop; audio.pause(!stop); } sfx.click(); setUi({ stop: !stop });
 }
 export function quit() { sfx.click(); G.paused = false; audio.pause(false); if (NET.role) room.leaveRoom(); else match.openMenu(); }
 export function goHome() { if (NET.role === 'host') room.toRoom(); else quit(); }
 export const { beg, acceptIt } = match;
+export { watchNext, straight, cityNow, bookNow, myCity, findsNow, chosen };
+
+/* ---------- Shift Wars ---------- */
+export function toggleShop() { const on = !getUi().shop; if (getUi().stop || getUi().screen !== 'hud') return; openShop2(on); if (!on && !touch) lockMouse(); }
+export { askSquad, order };
+
+/* ---------- Open cities ---------- */
+export function toggleMap() { const { map, screen, stop } = getUi(); if (!RULES[G.kind].open || (screen !== 'hud' && !map) || stop) return; sfx.click(); setUi({ map: !map }); if (!NET.role) { G.paused = !map; } }
+export function askCity(m) { sfx.whoosh(); if (getUi().map) toggleMap(); ask(m); }
+export function pickMission(id) { sfx.coin(); choose(id); toggleMap(); }
+export function quitMission() { sfx.click(); if (getUi().stop) pause(); else if (getUi().map) toggleMap(); NET.role === 'guest' ? ask({ a: 'quit' }) : giveUp(); }
+export function toRoom() { setUi({ stop: false }); room.toRoom(); }
 export const { openJoin, closeJoin, makeRoom, joinRoom, leaveRoom, changeRoom, invite, canLink } = room;
 export const click = () => sfx.click();
 export const { toggleFull, canFull } = stage;

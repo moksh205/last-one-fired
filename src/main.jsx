@@ -5,6 +5,8 @@ import './styles/base.css';
 import './styles/screens.css';
 import './styles/hud.css';
 import './styles/theme.css';
+import './styles/city.css';
+import './styles/squad.css';
 import App from './App.jsx';
 
 document.fonts?.load('40px "Lilita One"'); // the signs on the race course need it too

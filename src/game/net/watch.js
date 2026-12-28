@@ -8,7 +8,7 @@ import { angDiff, clamp } from '../core/util.js';
 import { input } from '../core/input.js';
 import { Fighter } from '../people/Fighter.js';
 import { WARN, SOLID, FALLING, NONE } from '../world/World.js';
-import { hud, roster, puff, gustBits, stinkBits, watching } from '../fx.js';
+import { hud, roster, puff, gustBits, stinkBits } from '../fx.js';
 import { GEO, INFO, thing, disc, dropItem, hold, hudWeapon } from '../weapons.js';
 import { RULES } from '../modes/index.js';
 
@@ -17,6 +17,11 @@ let W = null; // the pictures and clocks of this round
 export function startWatching() { W = { snaps: [], off: null, rt: null, jit: 4, lag: 60, last: performance.now(), slow: false, log: [], sent: 0, was: {}, ct: null, own: null }; }
 export function stopWatching() { W = null; }
 export const watchState = () => W;
+// The last thing the host showed, for when you take over (see handover.js).
+export function lastPictures() {
+  if (!W) return {}; const q = W.snaps, last = q.at(-1), fresh = performance.now() - W.last < 700; if (!fresh) W.own = null;
+  if (last) show(last, last, 0, .016, last); return { last, before: q.at(-2) || W.prev, own: W.own };
+}
 
 export function picture(b) {
   const s = NET.live && W && unpack(b); if (!s || s.round !== NET.round) return;
@@ -33,7 +38,7 @@ export function watch(dt, now) {
   const q = W.snaps, slow = now - W.last > 1500, rule = RULES[G.kind];
   if (q.length) {
     const newest = q.at(-1), want = now - W.off - W.lag, next = (W.rt ?? want) + dt * 1000; W.rt = Math.abs(want - next) > 400 ? want : next + (want - next) * Math.min(1, dt * 5);
-    while (q.length > 1 && q[1].t <= W.rt) q.shift();
+    while (q.length > 1 && q[1].t <= W.rt) W.prev = q.shift();
     const A = q[0], B = q[1] || A, a = B === A ? 0 : clamp((W.rt - A.t) / (B.t - A.t), 0, 1), ahead = foresee(newest, dt);
     if (world.course) { const goal = newest.ct + ahead; W.ct = W.ct === null || Math.abs(goal - W.ct) > .5 ? goal : W.ct + dt + (goal - W.ct - dt) * Math.min(1, dt * 4); G.ct = W.ct; world.course.update(W.ct); }
     show(A, B, a, dt, newest); rule.readExtra?.((a < .5 ? A : B).ex); rule.local?.(dt);
@@ -41,33 +46,33 @@ export function watch(dt, now) {
   for (const s of S.stinks) stinkBits(s, dt);
   if (G.gust > 0) gustBits();
   world.update(dt, S.time); bits.update(dt, world);
-  if (slow) hud({ spec: 'Slow connection. Waiting…' }); else if (W.slow) S.me.alive ? hud({ spec: '' }) : watching(); W.slow = slow;
+  if (slow !== W.slow) hud({ spec: slow ? 'Slow connection. Waiting…' : '' }); W.slow = slow;
 }
 
 /* ---------- Your own person ---------- */
 function buttons(dt, now) {
   const rule = RULES[G.kind], me = S.me; let i = G.auto && !me.empty ? rule.think(me, dt) : input(); if (G.auto && rule.jump) i = { ...i, hit: i.jump };
-  const hit = !!i.hit, dive = !!i.dive;
+  const hit = !!i.hit, dive = !!i.dive; if (rule.drive) { i.seen = (W.rt || 0) | 0; rule.mine(G.auto ? { ...i, dive: i.jump } : i, dt); }
   if (now - W.sent >= 30 || hit !== W.was.hit || dive !== W.was.dive || i.emote !== W.was.emote) { W.sent = now; W.was = { hit, dive, emote: i.emote }; NET.guest.data(packKeys(++NET.n, i)); }
-  W.log.push({ n: NET.n, dt, x: clamp(i.x, -1, 1), z: clamp(i.z, -1, 1), jump: !!(rule.fpp ? dive : rule.jump && hit) }); if (W.log.length > 60) W.log.shift();
+  W.log.push({ n: NET.n, dt, x: clamp(i.x, -1, 1), z: clamp(i.z, -1, 1), jump: !!(rule.fpp ? dive : rule.jump && hit), zip: !!(rule.open && dive && !W.press && !me.ground && me.diveCd <= .05), walk: !!(rule.drive && (i.walk || i.zoom)) }); W.press = dive; if (W.log.length > 60) W.log.shift();
 }
 const ghost = Object.create(Fighter.prototype);
 Object.assign(ghost, { pos: new THREE.Vector3(), vel: new THREE.Vector3(), kick: new THREE.Vector3(), grip: 1, atk: 0, phase: 0 }); ghost.tumble = () => { ghost.lost = true; };
 
 // Takes the host's last answer and plays your newer buttons on top of it.
 function foresee(s, dt) {
-  const i = S.all.indexOf(S.me), own = s.f[i]?.own, log = W.log; if (!own) { W.own = null; const l = log.length ? Math.min(.25, log.slice(-12).reduce((t, e) => t + e.dt, 0)) : .1; return l * .7; }
+  const rule = RULES[G.kind], i = S.all.indexOf(S.me), own = s.f[i]?.own, log = W.log; if (!own) { W.own = null; const l = log.length ? Math.min(.25, log.slice(-12).reduce((t, e) => t + e.dt, 0)) : .1; return l * .7; }
   const n = NET.n - ((NET.n - own.n) & 65535); let ahead = 0;
-  ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1]; Object.assign(ghost, own.trail);
+  ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1]; Object.assign(ghost, own.trail); ghost.rope = s.f[i].rope ? { ...s.f[i].rope } : null; ghost.pace = rule.drive ? S.me.pace ?? 1 : 1; const open = !!world.course?.city; if (open) ghost.yaw = S.me.yaw;
   const g = world.ground(ghost.pos.x, ghost.pos.z, ghost.pos.y); ghost.ground = g !== NONE && ghost.pos.y <= g + .06 && own.vel[1] <= .05;
   for (const e of log) {
     if (e.n <= n) continue; ahead += e.dt; if (G.state !== 'play' || ghost.lost || S.me.done) continue;
-    ghost.walk(e.dt, world, { x: e.x, z: e.z, jump: e.jump });
+    ghost.walk(e.dt, world, { x: e.x, z: e.z, jump: e.jump, zip: e.zip, walk: e.walk, yaw: rule.drive ? 0 : undefined });
   }
   if (G.state === 'play' && !S.me.done) for (const o of S.all) if (o !== S.me && o.state === 'up' && !o.empty) { // do not walk into people
     const dx = ghost.pos.x - o.pos.x, dz = ghost.pos.z - o.pos.z, d = Math.hypot(dx, dz) || .01; if (d < .9 && Math.abs(o.pos.y - ghost.pos.y) < 1.2) { ghost.pos.x = o.pos.x + (dx / d) * .9; ghost.pos.z = o.pos.z + (dz / d) * .9; }
   }
-  const P = ghost.pos, O = (W.own ||= P.clone()); if (O.distanceTo(P) > 3) O.copy(P);
+  const P = ghost.pos, O = (W.own ||= P.clone()); if (O.distanceTo(P) > (open ? 7 : 3)) O.copy(P); if (open) { S.me.vel.copy(ghost.vel); S.me.act = ghost.act; S.me.rope = ghost.rope; }
   O.x += (ghost.vel.x + ghost.kick.x) * dt; O.z += (ghost.vel.z + ghost.kick.z) * dt; O.y += ghost.ground ? 0 : ghost.vel.y * dt; O.lerp(P, 1 - Math.exp(-dt * 15));
   return ahead;
 }
@@ -80,10 +85,10 @@ function show(A, B, a, dt, newest) {
     const x = A.f[i], y = B.f[i], c = C.f[i], was = f.alive;
     if (c.s === 3) { if (!f.hidden) { f.state = 'out'; f.outT = 9; if (f.item) hold(f, null); f.hide(); } if (was !== f.alive) count = true; return; }
     if (f.hidden) f.unhide();
-    const near = x.p && y.p && Math.hypot(x.p[9] - y.p[9], x.p[10] - y.p[10], x.p[11] - y.p[11]) < 3, u = near ? x.p : c.p, w = near ? y.p : c.p, p = f.p; for (let j = 0; j < 39; j++) p[j] = u[j] + (w[j] - u[j]) * a;
+    const near = x.p && y.p && Math.hypot(x.p[9] - y.p[9], x.p[10] - y.p[10], x.p[11] - y.p[11]) < (world.course?.city ? 9 : 3), u = near ? x.p : c.p, w = near ? y.p : c.p, p = f.p; for (let j = 0; j < 39; j++) p[j] = u[j] + (w[j] - u[j]) * a;
     const kind = INFO[KINDS[c.item - 1]] ? KINDS[c.item - 1] : null;
-    f.state = ['up', 'down', 'out'][c.s]; f.stress = Math.min(100, c.stress); f.kills = c.kills; f.diveCd = (c.cd / 100) * 1.7; f.shield = c.fl & 1; f.atk = c.fl & 4 ? .5 : 0; f.done = !!(c.fl & 8); f.yaw = near ? turn(x.yaw, y.yaw) : c.yaw; f.chute.visible = c.s === 2;
-    if (f.item !== kind) hold(f, kind); if (f.ammo !== c.ammo) { f.ammo = c.ammo; if (f === me) hudWeapon(); }
+    f.state = ['up', 'down', 'out'][c.s]; f.stress = Math.min(100, c.stress); f.kills = c.kills; f.diveCd = (c.cd / 100) * 1.7; f.shield = c.fl & 1; f.atk = c.fl & 4 ? .5 : 0; f.done = !!(c.fl & 8); f.yaw = near ? turn(x.yaw, y.yaw) : c.yaw; f.chute.visible = c.s === 2; if (f !== me) f.rope = c.rope || null;
+    if (f.item !== kind) hold(f, kind); if (f === me && RULES[G.kind].sync) RULES[G.kind].sync(f, c); else if (f.ammo !== c.ammo) { f.ammo = c.ammo; if (f === me) hudWeapon(); }
     if (f === me && W.own && c.s === 0 && newest.f[i].own && !f.done) { // draw yourself where your buttons have already taken you
       const h = x.own && y.own && near ? [0, 1, 2].map(k => mix(x.own.pos[k], y.own.pos[k])) : c.own?.pos; if (h) { const d = [W.own.x - h[0], W.own.y - h[1], W.own.z - h[2]]; for (let j = 0; j < 39; j++) p[j] += d[j % 3]; }
     }

@@ -7,6 +7,8 @@ import { tier } from '../core/device.js';
 import { angDiff } from '../core/util.js';
 import { HAIR, HATS } from './hats.js';
 import { moves, landing, trailPose } from './parkour.js';
+import { cityWalk, cityPose } from './hero.js';
+import { GUNS } from '../squad/guns.js';
 
 const HEAD = 0, SL = 1, SR = 2, PL = 3, PR = 4, EL = 5, WL = 6, ER = 7, WR = 8, KL = 9, FL = 10, KR = 11, FR = 12, N = 13;
 const REST = [[0, 2.02, .04], [.3, 1.5, 0], [-.3, 1.5, 0], [.17, .86, 0], [-.17, .86, 0], [.52, 1.2, -.05], [.58, .9, .18], [-.52, 1.2, -.05], [-.58, .9, .18], [.2, .47, .06], [.2, .09, 0], [-.2, .47, .06], [-.2, .09, 0]];
@@ -75,7 +77,7 @@ export class Fighter {
   spawn(x, z, yaw, y = 0, drop = 0) {
     Object.assign(this, {
       state: 'up', yaw, stress: 0, phase: Math.random() * 6, grip: 1, downT: 0, dive: 0, diveCd: 0, atk: 0, atkCd: 0, atkKind: '', swing: 1, item: null, ammo: 0, shield: 0, lastHit: null, lastHitT: 0,
-      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, pitch: 0, wr: 0, side: 0, last: 0, held: false, act: '', back: null, brain: { t: Math.random() * .4 }
+      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, pitch: 0, wr: 0, side: 0, last: 0, held: false, act: '', back: null, rope: null, soft: false, slam: false, boing: false, ko: 0, brain: { t: Math.random() * .4 }
     });
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
@@ -203,6 +205,7 @@ export class Fighter {
   }
 
   walk(dt, world, inp) {
+    if (world.course?.city) return world.course.walk ? world.course.walk(this, dt, world, inp) : cityWalk(this, dt, world, inp);
     const speed = (this.item === 'chair' ? 5.4 : 6.4) * (this.slow > 0 ? .6 : 1), l = Math.hypot(inp.x, inp.z), q = l > 1 ? 1 / l : 1, ease = 1 - Math.exp(-dt * (this.ground ? 13 : 7));
     this.vel.x += (inp.x * q * speed - this.vel.x) * ease; this.vel.z += (inp.z * q * speed - this.vel.z) * ease;
     this.kick.multiplyScalar(Math.exp(-dt * 6));
@@ -246,7 +249,7 @@ export class Fighter {
     const set = (i, x, y, z) => { P[i][0] = x; P[i][1] = y + bob; P[i][2] = z; };
     for (const i of [HEAD, SL, SR, PL, PR, EL, WL, ER, WR]) { P[i][1] += bob; P[i][2] += lean * (REST[i][1] - .5); }
     if (this.state === 'out') { set(WL, .45, 2.5, .1); set(WR, -.45, 2.5, .1); set(EL, .5, 1.95, 0); set(ER, -.5, 1.95, 0); P[FL][2] = Math.sin(time * 5) * .4; P[FR][2] = -Math.sin(time * 5) * .4; return P; }
-    if (air && this.act && trailPose(this, P, set, time)) return P;
+    if (air && this.act && (cityPose(this, P, set, time) || trailPose(this, P, set, time))) return P;
     if (air) { // arms up, one knee up
       set(WL, .78, 1.95, .12); set(EL, .6, 1.72, 0); set(WR, -.78, 1.95, .12); set(ER, -.6, 1.72, 0);
       P[KL][1] = .78; P[KL][2] = .38; P[FL][1] = .42; P[FL][2] = .2; P[KR][2] = -.02; P[FR][1] = .2; P[FR][2] = -.34;
@@ -266,6 +269,7 @@ export class Fighter {
       set(WL, .5 + w * .12, 2.35 + w * .14, .1); set(WR, -.5 + w * .12, 2.35 - w * .14, .1); set(EL, .58, 1.85, 0); set(ER, -.58, 1.85, 0);
       P[HEAD][0] += w * .08; P[PL][1] += Math.abs(w) * .05; P[PR][1] += Math.abs(w) * .05;
     } else if (this.item === 'chair') { set(WL, .42, 2.45, .1); set(WR, -.42, 2.45, .1); set(EL, .56, 1.95, 0); set(ER, -.56, 1.95, 0); }
+    else if (this.item in GUNS && this.item !== 'stapler') { const a = (this.pitch || 0) * .7; set(WR, -.2, 1.36 + a * .3, .42); set(ER, -.42, 1.2, .08); set(WL, .06, 1.42 + a * .6, .86); set(EL, .38, 1.24, .44); }
     else if (this.item === 'stapler' || this.item === 'extinguisher') { set(WR, -.22, 1.45, .72); set(ER, -.36, 1.42, .34); }
     else if (this.item === 'keyboard' || this.item === 'duck' || this.item === 'mop') { set(WR, -.62, 1.5, .3); set(ER, -.6, 1.3, 0); }
     else if (this.item === 'lunch' || this.item === 'cactus') { set(WR, -.2, 1.35, .5); set(WL, .2, 1.35, .5); }

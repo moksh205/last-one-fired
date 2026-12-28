@@ -1,5 +1,5 @@
 // One picture of the round, packed into about 1 KB, and the buttons friends send back.
-export const KINDS = ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'extinguisher', 'duck', 'cactus', 'staple', 'mop'];
+export const KINDS = ['stapler', 'keyboard', 'chair', 'lunch', 'coffee', 'extinguisher', 'duck', 'cactus', 'staple', 'mop', 'speedy', 'shredder', 'rifle', 'ruler'];
 export const STATES = ['count', 'play', 'over', 'board', 'done'];
 
 const buf = new ArrayBuffer(4096), dv = new DataView(buf);
@@ -18,6 +18,7 @@ export function pack(s) {
     u8(f.s | (f.fl << 2)); if (f.s === 3) continue;
     u8(f.stress); u8(f.item); u8(f.ammo); u8(f.kills); u8(f.cd); a(f.yaw); for (let i = 0; i < 39; i++) (i % 3 === 2 ? z : m)(f.p[i]);
     if (f.fl & 16) { u16(f.n); m(f.pos.x); m(f.pos.y); z(f.pos.z); v(f.vel.x); v(f.vel.y); v(f.vel.z); v(f.kick.x); v(f.kick.z); const q = f.trail; u8((q.side + 1) | ((q.last + 1) << 2) | (q.held ? 16 : 0)); u8(q.wr * 100); }
+    if (f.fl & 32) { const r = f.trail.rope; m(r.x); m(r.y); z(r.z); m(r.px); z(r.pz); u16(r.len * 100); u16(r.want * 100); } // the cord somebody swings on
   }
   if (s.grid) {
     for (let i = 0; i < 140; i += 4) u8(s.tiles[i] | (s.tiles[i + 1] << 2) | (s.tiles[i + 2] << 4) | (s.tiles[i + 3] << 6));
@@ -45,6 +46,7 @@ export function unpack(b) {
       if (f.s !== 3) {
         f.stress = r8(); f.item = r8(); f.ammo = r8(); f.kills = r8(); f.cd = r8(); f.yaw = ra(); f.p = new Float32Array(39); for (let j = 0; j < 39; j++) f.p[j] = rm() - (j % 3 === 2 ? FAR : 0);
         if (f.fl & 16) f.own = { n: r16(), pos: [rm(), rm(), rm() - FAR], vel: [rv(), rv(), rv()], kick: [rv(), rv()], trail: (q => ({ side: (q & 3) - 1, last: ((q >> 2) & 3) - 1, held: !!(q & 16), wr: r8() / 100 }))(r8()) };
+        if (f.fl & 32) f.rope = { x: rm(), y: rm(), z: rm() - FAR, px: rm(), pz: rm() - FAR, len: r16() / 100, want: r16() / 100 };
       }
       s.f.push(f);
     }
@@ -66,13 +68,14 @@ export function unpack(b) {
 const clampPitch = n => Math.max(-.9, Math.min(.9, n));
 const unit = n => Math.round(Math.max(-1, Math.min(1, n)) * 100);
 export function packKeys(n, i) {
-  const b = new ArrayBuffer(10), d = new DataView(b), aims = i.yaw !== undefined;
+  const more = i.seen !== undefined, b = new ArrayBuffer(more ? 13 : 10), d = new DataView(b), aims = i.yaw !== undefined;
   d.setUint8(0, 2); d.setUint16(1, n & 65535); d.setInt8(3, unit(i.x)); d.setInt8(4, unit(i.z)); d.setUint8(5, (i.hit ? 1 : 0) | (i.dive ? 2 : 0) | (((i.emote || 0) & 3) << 2) | (aims ? 16 : 0));
   if (aims) { d.setInt16(6, Math.round(Math.atan2(Math.sin(i.yaw), Math.cos(i.yaw)) * 10000)); d.setInt16(8, Math.round(i.pitch * 10000)); }
+  if (more) { d.setUint8(10, (i.use ? 1 : 0) | (i.power ? 2 : 0) | (i.reload ? 4 : 0) | (i.zoom ? 8 : 0) | (i.walk ? 16 : 0)); d.setUint16(11, i.seen & 65535); } // Shift Wars. seen: the moment on your screen when you pressed
   return b;
 }
 export function unpackKeys(b) {
-  if (b.byteLength !== 10) return null;
+  if (b.byteLength !== 10 && b.byteLength !== 13) return null; const more = d => { const k = d.getUint8(10); return { use: !!(k & 1), power: !!(k & 2), reload: !!(k & 4), zoom: !!(k & 8), walk: !!(k & 16), seen: d.getUint16(11) }; };
   const d = new DataView(b); if (d.getUint8(0) !== 2) return null;
-  const f = d.getUint8(5); return { n: d.getUint16(1), x: d.getInt8(3) / 100, z: d.getInt8(4) / 100, hit: !!(f & 1), dive: !!(f & 2), emote: (f >> 2) & 3, ...(f & 16 ? { yaw: d.getInt16(6) / 10000, pitch: clampPitch(d.getInt16(8) / 10000) } : {}) };
+  const f = d.getUint8(5); return { n: d.getUint16(1), x: d.getInt8(3) / 100, z: d.getInt8(4) / 100, hit: !!(f & 1), dive: !!(f & 2), emote: (f >> 2) & 3, ...(f & 16 ? { yaw: d.getInt16(6) / 10000, pitch: clampPitch(d.getInt16(8) / 10000) } : {}), ...(b.byteLength === 13 ? more(d) : {}) };
 }

@@ -8,7 +8,7 @@ import { world, bits, scene, goFull, touch } from './core/stage3d.js';
 import { PLACES } from './world/places.js';
 import { merged, paint, cyl } from './world/shapes.js';
 import { R, pick, clamp, ord, shuffle } from './core/util.js';
-import { emit, snd, boom, big, beat, say, stamp, hud, roster, firedNews, watching, LINES } from './fx.js';
+import { emit, snd, boom, big, beat, say, stamp, hud, roster, firedNews, LINES } from './fx.js';
 import { clearLabels } from './labels.js';
 import { attack, land, dive, emote, collide, things, hold, clearThings, hudWeapon } from './weapons.js';
 import { newBots, dress, colorOf, shortName } from './people/looks.js';
@@ -16,6 +16,7 @@ import { DAILY, dayNo } from './people/characters.js';
 import { RULES, MODES } from './modes/index.js';
 import { track, collect } from './missions.js';
 import { input, look } from './core/input.js';
+import { straight } from './core/orbit.js';
 import * as room from './net/room.js';
 import { setTheme, theme, words } from './core/theme.js';
 import { isScene } from './world/scenes.js';
@@ -36,7 +37,7 @@ export function newLook() { if (setTheme(RULES[wishKind()]?.theme) && (G.state =
 
 function clean(state) {
   RULES[G.kind].clean?.();
-  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, begged: false, saved: false, settled: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
+  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, hold: 0, begged: false, saved: false, settled: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
   G.stat = { by: {}, used: new Set(), coffee: 0 };
   clearThings(); clearLabels(); NET.ev = []; audio.tempo(1);
 }
@@ -69,10 +70,10 @@ export function begin({ kind, place, seed, seats, mine = 0, cup = null, remote =
   S.all.forEach((f, i) => { f.team = undefined; f.note = ''; dress(f, seats[i] || null, i === mine); if (f.empty && i === mine) f.name = 'You'; f.spawn(0, 0, 0); hold(f, null); if (f.empty) gone(f); });
   G.total = here().length;
   const rule = RULES[kind], spots = (rule.setup(), rule.spots()); let n = 0;
-  for (const f of here()) { const [x, z, yaw] = spots[n++]; f.spawn(x, z, yaw ?? Math.atan2(-x, -z)); }
+  for (const f of here()) { const [x, z, yaw, y = 0] = spots[n++]; f.spawn(x, z, yaw ?? Math.atan2(-x, -z), y); }
   rule.frame?.(0);
   hud({ kind, primary: rule.primary, kick: !!rule.kick, stress: rule.stress === true, fpp: !!rule.fpp, spec: '', online: !!NET.role, stage: cup ? cup.n : 0 }); setUi({ feed: [], info: null, end: null, ask: null, board: null }); roster(); hudWeapon();
-  look.yaw = S.me.yaw; look.pitch = 0;
+  look.yaw = S.me.yaw; look.pitch = 0; straight();
 }
 
 /* ---------- Starting a round ---------- */
@@ -82,7 +83,8 @@ export function startRound() {
   const people = NET.role ? room.players() : null, seats = Array(8).fill(null), bots = newBots(8);
   if (people) { NET.round = (NET.round % 250) + 1; people.forEach((q, i) => { q.seat = i; seats[i] = { o: q.outfit, h: q.hat, n: q.name, k: q.k }; }); } else seats[0] = { o: save.outfit, h: myHat(), k: 0 };
   if (!people || NET.bots) seats.forEach((s, i) => { if (!s) seats[i] = bots[i]; });
-  const total = seats.filter(Boolean).length, wish = wishKind();
+  const total = seats.filter(Boolean).length, wish = wishKind(); RULES[wish]?.teams?.(seats);
+  if (RULES[wish]?.open) return stage(wish, seats.map((s, i) => (s && s.b === undefined ? s : { b: i, c: 1 })), null); // empty seats are kept for robbers
   if (wish !== 'cup') return stage(wish, seats, null);
   // Full Shift: a race, then a survival round, then the final fight.
   const keep = total <= 2 ? [2, 2] : [Math.max(2, Math.ceil(total * .62)), 0]; if (!keep[1]) keep[1] = Math.max(2, Math.ceil(keep[0] * .6));
@@ -90,16 +92,20 @@ export function startRound() {
 }
 function stage(kind, seats, cup) {
   if (NET.role) NET.live = true;
-  begin({ kind, place: placeFor(wishPlace(), kind), seed: (R() * 65000) | 0, seats, cup });
+  begin({ kind, place: placeFor(wishPlace(), kind), seed: (R() * 65000) | 0, seats, cup, mine: NET.role ? Math.max(0, NET.self.seat) : 0 }); // a host who took over keeps their own seat
   if (NET.role) room.announce();
   onStage();
 }
 export function onStage() {
   G.paused = false; const rule = RULES[G.kind], cup = G.cup;
-  setUi({ screen: 'hud', stop: false, where: { text: cup ? `Round ${cup.n} of 3. ${MODES[G.kind].name}` : `${MODES[G.kind].name}. ${G.kind === 'brawl' ? world.place.danger : MODES[G.kind].text}`, id: Math.random() } });
+  setUi({ screen: 'hud', stop: false, where: { text: rule.open ? MODES[G.kind].name : cup ? `Round ${cup.n} of 3. ${MODES[G.kind].name}` : `${MODES[G.kind].name}. ${G.kind === 'brawl' ? world.place.danger : MODES[G.kind].text}`, id: Math.random() } });
   if (!save.seen.includes(G.kind)) { save.seen = [...save.seen, G.kind]; store(); setUi({ tip: G.kind }); clearTimeout(onStage.t); onStage.t = setTimeout(() => setUi({ tip: '' }), 9000); } else setUi({ tip: '' });
-  if (S.me.empty) hud({ spec: 'You are out. Watching the rest.' });
+  if (touch && !rule.fpp && !save.seen.includes('see:turn')) { save.seen = [...save.seen, 'see:turn']; store(); setTimeout(() => { if (G.state === 'play') setUi({ where: { text: 'Drag on the right side to look around.', id: Math.random() } }); }, 7000); }
   return rule;
+}
+// Somebody comes into an open city in the middle, or leaves it: their seat changes hands.
+export function reseat(i, s) {
+  const f = S.all[i]; NET.seats[i] = s; if (RULES[G.kind].drive) { RULES[G.kind].reseat(f, s); roster(); return f; } dress(f, s, false); Object.assign(f, { team: f.crook ? 9 : 8, weak: f.crook ? 3.7 : 1.5, pace: 1, ko: 0, role: '', boss: false }); if (f.crook) gone(f); roster(); return f;
 }
 export function openMenu() { G.paused = false; standBy('menu'); setUi({ screen: 'menu', stop: false, end: null, ask: null, board: null }); }
 
@@ -115,7 +121,7 @@ export function fired(f) {
   firedNews(by, f); emit('f', by ? seat(by) : -1, seat(f), f.place); settle();
 }
 // Drops someone back in from the sky, keeping their score.
-function dropBack(f) { const s = world.randomSpot(Math.min(4, G.ring)), { kills, stress } = f; f.spawn(s.x, s.z, 0, 0, 10); Object.assign(f, { kills, stress: stress / 2, shield: 2.8 }); hold(f, null); }
+function dropBack(f) { const s = world.randomSpot(Math.min(4, G.ring)), { kills, stress, place } = f; f.spawn(s.x, s.z, 0, 0, 10); Object.assign(f, { kills, place, stress: stress / 2, shield: 2.8 }); hold(f, null); }
 
 export function over(won, ending = '') {
   if (G.state !== 'play') return;
@@ -155,8 +161,8 @@ const PTS = [0, 100, 65, 50, 40, 30, 22, 16, 10], PAY = [0, 40, 25, 18, 14, 10, 
 export const daily = () => DAILY[dayNo() % DAILY.length], didDaily = () => save.dayDone === dayNo();
 // rows: everybody in the room, after an online round.
 export function results({ won, place, total, ending = '', rows = null }) {
-  const cup = G.cup, quest = !!RULES[G.kind].trail, T = words(), team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : quest ? 1.2 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
-  const pts = Math.round((PTS[place] || 10) * size * worth), extra = team ? 20 : quest ? 2 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * (quest ? 1 : 5);
+  const cup = G.cup, quest = !!RULES[G.kind].trail, T = words(), team = (G.kind === 'ball' || MODES[G.kind]?.team) && !cup, duel = !!MODES[G.kind]?.team, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : quest ? 1.2 : duel ? 2.6 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
+  const pts = Math.round((PTS[place] || 10) * size * worth), extra = duel ? 6 : team ? 20 : quest ? 2 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * (quest ? 1 : duel ? 2 : 5);
   save.xp += gain; save.rounds++; if (won) save.wins++;
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
   const did = !rows && !didDaily() && daily().ok({ ...G.stat, kills, place, kind: cup ? 'cup' : G.kind, cup: cup?.n || 0 });
@@ -164,15 +170,15 @@ export function results({ won, place, total, ending = '', rows = null }) {
   save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
   if (up) { save.hat = now.level; sfx.win(); }
   store();
-  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!', palace: T?.won, night: T?.won };
+  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', squad: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!', palace: T?.won, night: T?.won };
   setUi({ screen: 'end', stop: false, end: {
     won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : RULES[G.kind].race && !cup ? `${ord(place)} place` : 'You’re fired',
     text: ending || (won ? (quest && T.wonText) || 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team || quest ? [[quest ? `${kills} ${T.gems[kills === 1 ? 0 : 1]}` : team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
+    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team || quest ? [[quest ? `${kills} ${T.gems[kills === 1 ? 0 : 1]}` : team && !duel ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
     job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
   } });
 }
-export function beg() { sfx.click(); G.begged = true; G.frozen = false; dropBack(S.me); S.me.stress = 0; G.state = 'play'; setUi({ screen: 'hud', ask: null }); roster(); say(S.me, 'I can explain!'); settle(); }
+export function beg() { sfx.click(); G.begged = true; G.frozen = false; dropBack(S.me); S.me.stress = S.me.place = 0; G.state = 'play'; setUi({ screen: 'hud', ask: null }); roster(); say(S.me, 'I can explain!'); settle(); }
 export function acceptIt() { sfx.click(); finish(); }
 
 /* ---------- One tick, 60 a second ---------- */
@@ -205,16 +211,16 @@ export function tick(dt) {
       else if (G.state === 'play' || G.won) inp = f === S.me ? mine : room.friendKeys(f);
       if (inp.emote) emote(f, inp.emote);
       if (inp.yaw !== undefined && f.state === 'up') { f.yaw = inp.yaw; f.pitch = inp.pitch; }
-      if (rule.fpp && f.human && !G.auto) inp = { x: inp.x, z: inp.z, hit: inp.hit, jump: inp.dive, yaw: inp.yaw }; // no diving in first person
-      if (rule.jump && (f.human && !G.auto)) inp = { x: inp.x, z: inp.z, jump: inp.hit, dive: inp.dive };
+      if (rule.drive) inp = rule.drive(f, inp, dt); else if (rule.fpp && f.human && !G.auto) inp = { x: inp.x, z: inp.z, hit: inp.hit, jump: inp.dive, yaw: inp.yaw }; // no diving in first person
+      if (rule.open && f.human) inp = rule.keys(f, inp); else if (rule.jump && (f.human && !G.auto)) inp = { x: inp.x, z: inp.z, jump: inp.hit, dive: inp.dive };
     }
-    if (inp.dive) dive(f); if (inp.hit && !rule.jump) attack(f);
+    if (inp.dive && !rule.drive) dive(f); if (inp.hit && !rule.drive && (!rule.jump || rule.open)) attack(f);
     if (f.pend > 0) { f.pend -= dt; if (f.pend <= 0 && f.state === 'up') land(f); }
     const r = f.step(dt, world, inp, time);
     if (f.hop) { f.hop = false; snd('jump', [f], .8, .12); }
     if (r === 'fell') { if (G.state === 'count' || G.state === 'board' || G.state === 'done' || (G.state === 'over' && G.settled)) dropBack(f); else rule.fell(f); } // winners who slip just drop back in
     if (f.state === 'out' && f.outT > 7) f.hide();
-    if (f.stress > 0 && f.lastHitT > 2.5 && f.alive) f.stress = Math.max(0, f.stress - dt * 3.2);
+    if (f.stress > 0 && f.lastHitT > 2.5 && f.alive && !rule.drive) f.stress = Math.max(0, f.stress - dt * 3.2);
     if (f.stress < 90) f.burnt = false; f.spray = Math.max(0, (f.spray || 0) - dt);
   }
   collide(); things(dt); rule.frame?.(dt); rule.local?.(dt); world.update(dt, time); bits.update(dt, world);
@@ -227,4 +233,4 @@ export function showInfo(dt) {
   const info = ['play', 'over', 'count'].includes(G.state) ? RULES[G.kind].info?.() || null : null, key = JSON.stringify(info);
   if (key !== shown) { shown = key; setUi({ info }); }
 }
-export { watching, getUi, shuffle, touch };
+export { getUi, shuffle, touch };

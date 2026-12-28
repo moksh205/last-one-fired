@@ -2,6 +2,7 @@
 //   jump: the big button jumps instead of hitting. stress: hits build up stress.
 //   survive: the last one standing wins.
 //   fpp: seen through your own eyes, with mouse or thumb aiming.
+//   drive: a mode that handles all buttons itself, see squad.js.
 //   race: first to the end wins. theme: changes the look of the whole game, see core/theme.js.
 import { brawl, duck } from './brawl.js';
 import { race, hill } from './race.js';
@@ -10,9 +11,14 @@ import { floor } from './floor.js';
 import { ball } from './football.js';
 import { shoot } from './shoot.js';
 import { palace, night } from './trail.js';
+import { hero, gold } from './open.js';
+import { squad } from './squad.js';
 
-export const RULES = { brawl, race, says, floor, ball, shoot, duck, hill, palace, night };
+export const RULES = { brawl, race, says, floor, ball, shoot, duck, hill, palace, night, hero, gold, squad };
 export const MODES = {
+  squad: { name: 'Shift Wars', text: 'First person, 4 against 4. Buy gear, set the clock, win rounds.', color: 'pur', icon: 'squad', team: true },
+  hero: { name: 'Hero City', text: 'Open world. Swing between towers, stop crimes, do missions.', color: 'red', icon: 'hero', open: true },
+  gold: { name: 'Golden City', text: 'Open world. Climb towers, leap into hay, sneak past guards.', color: 'yel', icon: 'gold', open: true },
   palace: { name: 'Sand Palace', text: 'Run on walls, dodge blades, turn back time.', color: 'orange', icon: 'dome', quest: true },
   night: { name: 'Night Rooftops', text: 'Sneak past guards and leap off the tower.', color: 'purple', icon: 'moon', quest: true },
   brawl: { name: 'Last One Fired', text: 'Knock everyone off the building.', color: 'red', icon: 'fist' },

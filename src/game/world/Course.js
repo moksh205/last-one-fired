@@ -266,8 +266,16 @@ export class Course {
     for (const h of this.hazards) if (Math.abs(z - h.z) < h.reach) { const r = h.test(x, z, feet, t); if (r) return r; }
     return null;
   }
-  // Hides tall things right behind you, so they do not block the camera.
-  clearView(z) { for (const t of this.tall) for (const m of t.meshes) m.visible = t.z < z + 1.6; }
+  // Hides the tall signs between you and the camera. z is you, c is the camera.
+  clearView(z, c) { const way = c >= z ? 1 : -1, far = Math.abs(c - z) + 4; for (const t of this.tall) { const d = (t.z - z) * way, on = d < 1.6 || d > far; for (const m of t.meshes) m.visible = on; } }
+  // Is a wall or a higher floor in the way between two points?
+  between(a, b) {
+    for (let n = 1; n <= 13; n++) {
+      const k = n / 13, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
+      for (const p of this.near(z)) if (!p.off && !p.on && Math.abs(x - p.x) < p.hx + .35 && Math.abs(z - p.z) < p.hz + .35) { const top = this.topAt(p, z); if (y < top + .15 && (y > top - p.th - .2 || (this.trail && p.kind === 'floor'))) return true; }
+    }
+    return false;
+  }
   stopFor(z) { let n = 0; this.stops.forEach((s, i) => { if (z < s.z + 2.4) n = i; }); return n; }
   killY(z) { return this.stops[this.stopFor(z)].y - 5; }
 

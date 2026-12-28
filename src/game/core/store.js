@@ -11,8 +11,13 @@ let state = {
   hud: { kind: 'brawl', left: 8, faces: [], weapon: 'Fists', ammo: 'no weapon', spec: '', primary: 'hit', stress: true, online: false },
   info: null, // numbers that change during a round: rank, timer, score, color call
   sheet: '', fps: 0, big: null, where: null, feed: [], tip: '',
-  room: { role: '', code: '', list: [], you: 0, place: 'auto', kind: 'brawl', bots: true, busy: false },
-  end: null, ask: null, board: null
+  room: { role: '', code: '', list: [], you: 0, place: 'auto', kind: 'brawl', bots: true, split: false, busy: false },
+  end: null, ask: null, board: null,
+  map: false, talk: null, won: null, // open cities: the big map, somebody who talks to you, a mission you finished
+  shop: false, kill: null, from: null, board2: false, // Shift Wars: the shop, who you beat, where a shot came from, the score list
+  turned: false, // the camera looks another way than usual
+  watch: null, // who you watch after you are out: { name, color, pal, line, more }
+  news: null // a card about the room, like "Moksh left": { text, busy }
 };
 const listeners = new Set();
 

@@ -92,18 +92,18 @@ const trail = {
     for (const g of c.guards) g.alarm = near && me.state === 'up' && !c.hidden(me.pos.x, me.pos.z, me.pos.y) && g.sees(me.pos.x, me.pos.z, me.pos.y, G.ct) ? .15 : Math.max(0, g.alarm - dt);
   },
   info() {
-    const c = world.course, list = order(), me = S.me; if (!c) return null;
+    const c = world.course, list = order(), mine = S.me, me = S.seen || mine; if (!c) return null; // the bag and the eye belong to whoever you watch
     return {
-      rank: me.done ? me.place : list.indexOf(me) + 1, total: list.length, limit: G.limit > 0 ? Math.ceil(G.limit) : 0, gems: me.kills, kit: me.ammo | 0,
+      rank: mine.done ? mine.place : list.indexOf(mine) + 1, total: list.length, limit: G.limit > 0 ? Math.ceil(G.limit) : 0, gems: me.kills, kit: me.ammo | 0,
       eye: c.guards.length && !me.done ? (c.hidden(me.pos.x, me.pos.z, me.pos.y) ? 'safe' : me.stress > 45 ? 'hot' : me.stress > 4 ? 'on' : '') : '', seen: Math.round(me.stress / 5) * 5,
-      dots: list.map(f => ({ id: S.all.indexOf(f), color: f === me ? '#ffd84d' : colorOf(f), at: clamp((3 - f.pos.z) / (3 - c.finish), 0, 1), me: f === me })).reverse()
+      dots: list.map(f => ({ id: S.all.indexOf(f), color: f === mine ? '#ffd84d' : colorOf(f), at: clamp((3 - f.pos.z) / (3 - c.finish), 0, 1), me: f === mine })).reverse()
     };
   },
   view(L, E, me, tall) {
     const c = me.centre, x = c.x, z = c.z, p = me.alive ? me.pos.y : 0, base = me.base || 0, y = Math.max(Math.min(base, p), p - 2.4), course = world.course, leap = course.leapAt !== undefined && z < course.leapAt && z > course.leapAt - 12 && p > course.landing.y + 1.5;
     if (leap) { L.set(x * .8, p - 7, z - 5); E.set(x * .7 + 2.2, p + 8.5 * tall, z + 5.4 * tall); } // look down during the big leap
     else { L.set(x * .74, y + 1.3, z - 5.4); E.set(x * .68, y + 7 * tall, z + 9.3 * tall); }
-    world.focus(0, y, z - 7); course.clearView(z);
+    world.focus(0, y, z - 7);
   }
 };
 export const palace = {

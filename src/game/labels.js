@@ -42,13 +42,13 @@ export function labels(dt) {
   });
   const idle = G.state === 'menu', rule = RULES[G.kind], stress = !idle && rule.stress;
   S.all.forEach((f, i) => {
-    const el = tags[i], show = f.alive && !f.empty && !(f === S.me && S.eyes) && G.state !== 'shop' && (!idle || (NET.list.length > 0 && getUi().screen === 'room' && !getUi().modes));
+    const el = tags[i], show = f.alive && !f.empty && !(f === S.me && S.eyes) && (idle || !rule.tag || rule.tag(f)) && G.state !== 'shop' && (!idle || (NET.list.length > 0 && getUi().screen === 'room' && !getUi().modes));
     el.hidden = !show; if (!show) return;
     const c = f.centre; place(el, c.x, c.y + 1.72, c.z);
     const key = [f.name, f.human, f.note, idle, stress, f.team].join('|');
     if (el.key !== key) {
       el.key = key; el.querySelector('b').textContent = shortName(f); el.querySelector('em').textContent = f.note || '';
-      el.className = ['tag', f === S.me && 'me', f.human && f !== S.me && 'pal', idle && 'idle', !stress && 'plain', f.team !== undefined && !idle && 'team' + f.team].filter(Boolean).join(' ');
+      el.className = ['tag', f === S.me && 'me', f.human && f !== S.me && 'pal', idle && 'idle', !stress && 'plain', f.team < 2 && !idle && 'team' + f.team].filter(Boolean).join(' ');
     }
     if (stress) { const u = el.querySelector('u'); u.style.width = f.stress + '%'; u.style.background = stressColor(f.stress); }
   });

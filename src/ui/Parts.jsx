@@ -20,6 +20,7 @@ export function SoundOptions() {
     {[['music', 'Music'], ['effects', 'Effects']].map(([key, name]) => (
       <div className="opt" key={key}><span>{name}</span><div className="choices">{LEVELS.map(([v, label]) => <button key={v} className={'b' + (save[key] === v ? ' yel' : '')} aria-pressed={save[key] === v} onClick={() => setLevel(key, v)}>{label}</button>)}</div></div>
     ))}
+    <div className="opt"><span>Aim speed</span><div className="choices">{[[.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']].map(([v, label]) => <button key={v} className={'b' + ((save.aim || 1) === v ? ' yel' : '')} aria-pressed={(save.aim || 1) === v} onClick={() => setLevel('aim', v)}>{label}</button>)}</div></div>
     <div className="opt"><span>Screen shake</span><button className={'b' + (save.shake ? ' grn' : '')} id="shakeToggle" aria-pressed={save.shake} onClick={toggleShake}>{save.shake ? 'On' : 'Off'}</button></div>
   </>;
 }

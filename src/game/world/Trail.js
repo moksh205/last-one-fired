@@ -194,7 +194,7 @@ export class Palace extends Trail {
 
 /* ---------- Night Rooftops ---------- */
 const guardBody = () => merged([[cyl(.34, .55, 1.15, 14), '#a62a3c', [0, .85, 0]], [ball(.36, 14), '#a62a3c', [0, 1.42, 0], [0, 0, 0], [1.15, .8, .9]], [cyl(.4, .4, .12, 14), GOLD, [0, .95, 0]], ...[-1, 1].flatMap(s => [[ball(.2, 10), '#3a2a22', [s * .2, .16, .06], [0, 0, 0], [1, .7, 1.4]], [cap(.11, .42, 8), '#8b2235', [s * .44, 1.15, .14], [-.7, 0, s * .25]], [ball(.12, 8), '#f0c39a', [s * .48, .95, .38]]]), [ball(.4, 18), '#f0c39a', [0, 1.95, 0]], [ball(.1, 8), '#e2a27c', [0, 1.9, .4]], [cap(.075, .22, 8), '#4a2a1c', [.13, 1.78, .36], [0, .3, 1.25]], [cap(.075, .22, 8), '#4a2a1c', [-.13, 1.78, .36], [0, -.3, -1.25]], ...[-1, 1].flatMap(s => [[ball(.065, 8), '#ffffff', [s * .15, 2.03, .35]], [ball(.036, 6), '#1a1433', [s * .15, 2.03, .405]], [cap(.03, .1, 5), '#4a2a1c', [s * .15, 2.14, .37], [0, 0, s * 1.3]]]), [ball(.43, 16), '#8a93ad', [0, 2.08, -.02], [0, 0, 0], [1, .72, 1]], [cyl(.52, .52, .06, 18), '#8a93ad', [0, 2.12, 0]], [cone(.08, .34, 8), GOLD, [0, 2.5, 0]], [cyl(.045, .045, 2.7, 6), '#5b3a22', [-.6, 1.35, .32]], [cone(.11, .4, 4), '#dfe5f0', [-.6, 2.85, .32]], [cyl(.02, .02, .3, 5), '#2a2350', [.5, .95, .55]], [cyl(.16, .16, .05, 8), '#2a2350', [.5, .78, .55]]]);
-class Guard {
+export class Guard {
   // Walks from z0 to z1 and back, and turns round at each end.
   constructor(course, x, z0, z1, phase, range = 7.6) {
     Object.assign(this, { x, z0, z1, phase, range, y: course.y, course, half: .5 }); const len = Math.abs(z1 - z0), walk = len / 2.5; this.turn = 1.1; this.cycle = 2 * (walk + this.turn); this.walk = walk;

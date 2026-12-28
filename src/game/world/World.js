@@ -108,7 +108,7 @@ export class World {
     const own = !this.place.scene; // the adventure worlds bring their own buildings
     this.tileMesh.visible = this.frame.visible = grid; this.glass.visible = this.tower.visible = grid && own; this.city.visible = own;
     for (const m of [...this.balloons, ...this.clouds]) m.visible = own;
-    for (const b of Object.values(this.backdrops || {})) b.show(b === this.backdrop, grid);
+    for (const b of Object.values(this.backdrops || {})) b.show(b === this.backdrop && !course?.city, grid);
     this.city.position.z = course ? -45 : 0;
     for (const t of this.tiles) Object.assign(t, { state: SOLID, trap: 0, y: 0, vy: 0, t: 0, rx: 0, rz: 0, step: 0 });
     for (const p of this.panes) { p.ok = grid && panes; p.ghost = goals && p.rot !== 0 && Math.abs(p.z) < 4; }
@@ -198,6 +198,11 @@ export class World {
   carry(f) { return this.course ? this.course.carry(f.pos.x, f.pos.z, f.pos.y) : null; }
   deskAt(x, z, pad = 0) {
     return this.course ? undefined : this.desks.find(d => !d.fell && Math.abs(x - d.x) < d.hx + pad && Math.abs(z - d.z) < d.hz + pad);
+  }
+  // Is something tall between two points? The camera asks this.
+  between(a, b) {
+    if (this.course) return this.course.between(a, b);
+    return this.desks.some(d => { for (let n = 1; !d.fell && n <= 9; n++) { const k = n / 9, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; if (a.y + (b.y - a.y) * k < d.top + .4 && Math.abs(x - d.x) < d.hx + .4 && Math.abs(z - d.z) < d.hz + .4) return true; } return false; });
   }
   paneAt(x, z, axis) {
     if (this.course) return null;

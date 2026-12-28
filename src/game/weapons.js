@@ -7,6 +7,7 @@ import { scene, world, bits, camera } from './core/stage3d.js';
 import { R, pick, angDiff } from './core/util.js';
 import { snd, boom, shake, say, stamp, hud, puff, stinkBits, hitMark, emit, LINES } from './fx.js';
 import { RULES } from './modes/index.js';
+import { SHAPES, GUNS } from './squad/guns.js';
 
 export const GEO = {
   stapler: merged([[box(.2, .14, .72), '#e5383b', [0, .12, .12]], [box(.2, .07, .78), '#1d2433', [0, -.04, .12]], [box(.12, .1, .12), '#d7dbe0', [0, .04, .46]]]),
@@ -18,9 +19,10 @@ export const GEO = {
   duck: merged([[cyl(.06, .06, .5), '#3a2015', [0, 0, .15], [1.57, 0, 0]], [ball(.46, 14), '#ffd21f', [0, 0, .85], [0, 0, 0], [1, .8, 1.15]], [ball(.3, 12), '#ffd21f', [0, .46, 1.1]], [box(.24, .09, .26), '#ff8a1a', [0, .42, 1.42]], [ball(.05, 7), '#14181f', [.13, .55, 1.34]], [ball(.05, 7), '#14181f', [-.13, .55, 1.34]], [box(.2, .24, .2), '#ffd21f', [0, .2, .38], [.6, 0, 0]]]),
   cactus: merged([[cyl(.25, .18, .3), '#d9683c'], [new THREE.CapsuleGeometry(.17, .42, 5, 10), '#3f9b4b', [0, .45, 0]], [new THREE.CapsuleGeometry(.08, .16, 4, 8), '#3f9b4b', [.24, .5, 0], [0, 0, .5]], [new THREE.CapsuleGeometry(.08, .16, 4, 8), '#3f9b4b', [-.24, .42, 0], [0, 0, -.5]], [ball(.09, 7), '#ff5fa2', [0, .86, 0]], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [new THREE.ConeGeometry(.02, .12, 4), '#f4f8e8', [Math.sin(i * 2.4) * .19, .25 + i * .06, Math.cos(i * 2.4) * .19], [Math.cos(i * 2.4) * 1.5, 0, -Math.sin(i * 2.4) * 1.5]])]),
   staple: box(.09, .09, .34),
-  mop: merged([[cyl(.05, .05, 1.9), '#c98a3a', [0, 0, .75], [1.57, 0, 0]], [box(.62, .14, .22), '#2f8bff', [0, 0, 1.72]], ...[-3, -2, -1, 0, 1, 2, 3].map(i => [box(.06, .08, .42), i % 2 ? '#ffffff' : '#dfe6f5', [i * .085, -.03, 2], [0, i * .09, 0]])])
+  mop: merged([[cyl(.05, .05, 1.9), '#c98a3a', [0, 0, .75], [1.57, 0, 0]], [box(.62, .14, .22), '#2f8bff', [0, 0, 1.72]], ...[-3, -2, -1, 0, 1, 2, 3].map(i => [box(.06, .08, .42), i % 2 ? '#ffffff' : '#dfe6f5', [i * .085, -.03, 2], [0, i * .09, 0]])]),
+  ...SHAPES
 };
-export const INFO = { stapler: ['Stapler', 16], keyboard: ['Keyboard', 7], chair: ['Office chair', 1], lunch: ['Smelly lunch', 1], extinguisher: ['Extinguisher', 45], duck: ['Giant duck', 4], cactus: ['Desk cactus', 2], mop: ['Wet mop', 5] };
+export const INFO = { stapler: ['Stapler', 16], keyboard: ['Keyboard', 7], chair: ['Office chair', 1], lunch: ['Smelly lunch', 1], extinguisher: ['Extinguisher', 45], duck: ['Giant duck', 4], cactus: ['Desk cactus', 2], mop: ['Wet mop', 5], ...Object.fromEntries(Object.entries(GUNS).filter(([k]) => k !== 'stapler').map(([k, g]) => [k, [g.name, g.size]])) };
 export const THROW = ['chair', 'lunch', 'cactus'], SWING = ['keyboard', 'duck', 'mop'];
 
 const stapleMat = new THREE.MeshLambertMaterial({ color: '#f4f6f8', emissive: '#777' });
@@ -39,7 +41,7 @@ export function clearThings() { [...S.items].forEach(dropItem); S.shots.forEach(
 export function hold(f, kind) {
   if (f.heldMesh) { scene.remove(f.heldMesh); f.heldMesh = null; }
   f.item = kind; f.ammo = kind ? INFO[kind][1] : 0;
-  if (kind) f.heldMesh = thing(kind);
+  if (kind) f.heldMesh = thing(kind); if (RULES[G.kind].drive && kind) f.ammo = GUNS[kind]?.size || f.ammo;
   if (f === S.me) hudWeapon();
 }
 export function hudWeapon() {
@@ -53,14 +55,14 @@ export function hurt(by, f, dx, dz, o) {
   const l = Math.hypot(dx, dz) || 1, rule = RULES[G.kind]; dx /= l; dz /= l;
   const ease = by && !human(by) && human(f) ? .52 + tough() * .42 : 1;
   f.emote = 0; // being hit ends an emote
-  if (rule.stress) f.stress = Math.min(100, f.stress + o.stress * ease * .58);
+  if (rule.stress) f.stress = Math.min(100, f.stress + o.stress * ease * .58 * (f.weak || 1));
   if (by && by !== f) { f.lastHit = by; f.lastHitT = 0; f.lastKind = o.kind; }
   const boost = rule.stress ? .74 + (f.stress / 100) * 1.05 + (f.stress >= 100 ? .45 : 0) : .82, power = o.power * boost * (human(f) ? .78 + tough() * .2 : 1), who = [f, by].filter(Boolean);
   if (o.down || power > 9.5) {
     f.knock(dx, dz, power); if (f.item && R() < .5) hold(f, null);
     shake(.3 + power * .03, who); if ((f === S.me || by === S.me) && !NET.role) G.stop = .05 + Math.min(.06, power * .003);
     snd('slam', who); if (R() < .3) say(f, pick(LINES.hit)); else if (by && by !== f && R() < .16) say(by, pick(LINES.got));
-    if (f.stress >= 100 && !f.burnt) { f.burnt = true; stamp(f, 'BURNOUT!', 'burn'); }
+    if (f.stress >= 100 && !f.burnt && !rule.open) { f.burnt = true; stamp(f, 'BURNOUT!', 'burn'); }
   } else { f.kick.x += dx * power * 1.5; f.kick.z += dz * power * 1.5; f.slow = .16; f.grip = Math.min(f.grip, .55); }
   const c = f.centre; boom('hit', c.x, c.y + .3, c.z);
   return true;
@@ -169,6 +171,7 @@ export function collide() {
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || .01;
       if (d < .9 && Math.abs(a.pos.y - b.pos.y) < 1.2) { const k = ((.9 - d) / d) * .5; a.pos.x -= dx * k; a.pos.z -= dz * k; b.pos.x += dx * k; b.pos.z += dz * k; }
     }
+    if (RULES[G.kind].drive) continue;
     for (const [f, e] of [[a, b], [b, a]]) if (f.state === 'down' && e.state === 'up') {
       const c = f.centre, dx = e.pos.x - c.x, dz = e.pos.z - c.z, up = c.y - e.pos.y; if (Math.hypot(dx, dz) > 1.05 || up > 2.3 || up < -.3) continue;
       const vx = (f.p[9] - f.o[9]) * 60, vz = (f.p[11] - f.o[11]) * 60, sp = Math.hypot(vx, vz);
@@ -251,6 +254,7 @@ export function drawPeople() {
     if (!f.hidden) f.draw();
     if (f === S.me && !f.hidden) for (const q of Object.values(f.parts)) q.visible = !S.eyes; // you do not see yourself from inside
     const m = f.heldMesh; if (!m) continue;
+    if (f === S.me && S.eyes && RULES[G.kind].drive) { m.visible = false; continue; } m.visible = !f.hidden; // (Shift Wars draws your hands too)
     if (f === S.me && S.eyes) { // your own stapler, held in front of the camera
       m.position.set(.36, -.36, -.7 + (f.atk > 0 ? f.atk * .07 : 0)).applyQuaternion(camera.quaternion).add(camera.position);
       m.quaternion.copy(camera.quaternion); m.rotateY(Math.PI); m.scale.setScalar(.45); m.castShadow = false; continue;
