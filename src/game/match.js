@@ -15,7 +15,7 @@ import { newBots, dress, colorOf, shortName } from './people/looks.js';
 import { DAILY, dayNo } from './people/characters.js';
 import { RULES, MODES } from './modes/index.js';
 import { track, collect } from './missions.js';
-import { input } from './core/input.js';
+import { input, look } from './core/input.js';
 import * as room from './net/room.js';
 
 const podium = new THREE.Mesh(merged([[cyl(1.5, 1.5, .02, 44), '#ffffff', [0, .015, 0]], [cyl(1.3, 1.3, .02, 44), '#ffc61a', [0, .028, 0]], [cyl(1.02, 1.02, .02, 44), '#ff4f9a', [0, .041, 0]]]), paint);
@@ -65,7 +65,8 @@ export function begin({ kind, place, seed, seats, mine = 0, cup = null, remote =
   const rule = RULES[kind], spots = (rule.setup(), rule.spots()); let n = 0;
   for (const f of here()) { const [x, z, yaw] = spots[n++]; f.spawn(x, z, yaw ?? Math.atan2(-x, -z)); }
   rule.frame?.(0);
-  hud({ kind, primary: rule.primary, kick: !!rule.kick, stress: rule.stress === true, spec: '', online: !!NET.role, stage: cup ? cup.n : 0 }); setUi({ feed: [], info: null, end: null, ask: null, board: null }); roster(); hudWeapon();
+  hud({ kind, primary: rule.primary, kick: !!rule.kick, stress: rule.stress === true, fpp: !!rule.fpp, spec: '', online: !!NET.role, stage: cup ? cup.n : 0 }); setUi({ feed: [], info: null, end: null, ask: null, board: null }); roster(); hudWeapon();
+  look.yaw = S.me.yaw; look.pitch = 0;
 }
 
 /* ---------- Starting a round ---------- */
@@ -148,7 +149,7 @@ const PTS = [0, 100, 65, 50, 40, 30, 22, 16, 10], PAY = [0, 40, 25, 18, 14, 10, 
 export const daily = () => DAILY[dayNo() % DAILY.length], didDaily = () => save.dayDone === dayNo();
 // rows: everybody in the room, after an online round.
 export function results({ won, place, total, ending = '', rows = null }) {
-  const cup = G.cup, team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : G.kind === 'brawl' ? 1 : .85, before = save.xp, oldLevel = level();
+  const cup = G.cup, team = G.kind === 'ball' && !cup, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : G.kind === 'brawl' || G.kind === 'shoot' ? 1 : .85, before = save.xp, oldLevel = level();
   const pts = Math.round((PTS[place] || 10) * size * worth), extra = team ? 20 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * 5;
   save.xp += gain; save.rounds++; if (won) save.wins++;
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
@@ -157,11 +158,11 @@ export function results({ won, place, total, ending = '', rows = null }) {
   save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
   if (up) { save.hat = now.level; sfx.win(); }
   store();
-  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!' };
+  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', shoot: 'Sharpest stapler!' };
   setUi({ screen: 'end', stop: false, end: {
     won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : G.kind === 'race' && !cup ? `${ord(place)} place` : 'You’re fired',
     text: ending || (won ? 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || G.kind === 'brawl' || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
+    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || G.kind === 'brawl' || G.kind === 'shoot' || team ? [[team ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
     job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
   } });
 }
@@ -196,6 +197,8 @@ export function tick(dt) {
       if (!f.human || G.auto) inp = G.won ? NO_KEYS : rule.think(f, dt);
       else if (G.state === 'play' || G.won) inp = f === S.me ? mine : room.friendKeys(f);
       if (inp.emote) emote(f, inp.emote);
+      if (inp.yaw !== undefined && f.state === 'up') { f.yaw = inp.yaw; f.pitch = inp.pitch; }
+      if (rule.fpp && f.human && !G.auto) inp = { x: inp.x, z: inp.z, hit: inp.hit, jump: inp.dive, yaw: inp.yaw }; // no diving in first person
       if (rule.jump && (f.human && !G.auto)) inp = { x: inp.x, z: inp.z, jump: inp.hit, dive: inp.dive };
     }
     if (inp.dive) dive(f); if (inp.hit && !rule.jump) attack(f);

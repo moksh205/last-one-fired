@@ -74,7 +74,7 @@ export class Fighter {
   spawn(x, z, yaw, y = 0, drop = 0) {
     Object.assign(this, {
       state: 'up', yaw, stress: 0, phase: Math.random() * 6, grip: 1, downT: 0, dive: 0, diveCd: 0, atk: 0, atkCd: 0, atkKind: '', swing: 1, item: null, ammo: 0, shield: 0, lastHit: null, lastHitT: 0,
-      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, brain: { t: Math.random() * .4 }
+      outT: 0, kills: 0, place: 0, slow: 0, ground: drop === 0, base: y, stuck: 0, cheer: 0, emote: 0, emoteT: 0, emoteReady: 0, done: false, stop: 0, hop: false, pend: 0, pitch: 0, brain: { t: Math.random() * .4 }
     });
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
@@ -221,7 +221,7 @@ export class Fighter {
     this.ground = this.pos.y <= floor + .02 && this.vel.y <= 0;
     if (this.ground) this.base = this.pos.y;
     else if (floor === NONE && this.pos.y < this.base - .8) this.tumble(dt);
-    if (l > .15 && this.atk <= .2) this.yaw += angDiff(Math.atan2(inp.x, inp.z), this.yaw) * (1 - Math.exp(-dt * 14));
+    if (l > .15 && this.atk <= .2 && inp.yaw === undefined) this.yaw += angDiff(Math.atan2(inp.x, inp.z), this.yaw) * (1 - Math.exp(-dt * 14));
     this.phase += dt * (3 + Math.min(8, this.moved) * 2.1);
   }
   // Walls and desks stop your feet.

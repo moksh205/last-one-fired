@@ -49,7 +49,7 @@ function buttons(dt, now) {
   const rule = RULES[G.kind], me = S.me; let i = G.auto && !me.empty ? rule.think(me, dt) : input(); if (G.auto && rule.jump) i = { ...i, hit: i.jump };
   const hit = !!i.hit, dive = !!i.dive;
   if (now - W.sent >= 30 || hit !== W.was.hit || dive !== W.was.dive || i.emote !== W.was.emote) { W.sent = now; W.was = { hit, dive, emote: i.emote }; NET.guest.data(packKeys(++NET.n, i)); }
-  W.log.push({ n: NET.n, dt, x: clamp(i.x, -1, 1), z: clamp(i.z, -1, 1), hit }); if (W.log.length > 60) W.log.shift();
+  W.log.push({ n: NET.n, dt, x: clamp(i.x, -1, 1), z: clamp(i.z, -1, 1), jump: !!(rule.fpp ? dive : rule.jump && hit) }); if (W.log.length > 60) W.log.shift();
 }
 const ghost = Object.create(Fighter.prototype);
 Object.assign(ghost, { pos: new THREE.Vector3(), vel: new THREE.Vector3(), kick: new THREE.Vector3(), grip: 1, atk: 0, phase: 0 }); ghost.tumble = () => { ghost.lost = true; };
@@ -57,12 +57,12 @@ Object.assign(ghost, { pos: new THREE.Vector3(), vel: new THREE.Vector3(), kick:
 // Takes the host's last answer and plays your newer buttons on top of it.
 function foresee(s, dt) {
   const i = S.all.indexOf(S.me), own = s.f[i]?.own, log = W.log; if (!own) { W.own = null; const l = log.length ? Math.min(.25, log.slice(-12).reduce((t, e) => t + e.dt, 0)) : .1; return l * .7; }
-  const n = NET.n - ((NET.n - own.n) & 65535), rule = RULES[G.kind]; let ahead = 0;
+  const n = NET.n - ((NET.n - own.n) & 65535); let ahead = 0;
   ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1];
   const g = world.ground(ghost.pos.x, ghost.pos.z, ghost.pos.y); ghost.ground = g !== NONE && ghost.pos.y <= g + .06 && own.vel[1] <= .05;
   for (const e of log) {
     if (e.n <= n) continue; ahead += e.dt; if (G.state !== 'play' || ghost.lost || S.me.done) continue;
-    ghost.walk(e.dt, world, { x: e.x, z: e.z, jump: rule.jump && e.hit });
+    ghost.walk(e.dt, world, { x: e.x, z: e.z, jump: e.jump });
   }
   if (G.state === 'play' && !S.me.done) for (const o of S.all) if (o !== S.me && o.state === 'up' && !o.empty) { // do not walk into people
     const dx = ghost.pos.x - o.pos.x, dz = ghost.pos.z - o.pos.z, d = Math.hypot(dx, dz) || .01; if (d < .9 && Math.abs(o.pos.y - ghost.pos.y) < 1.2) { ghost.pos.x = o.pos.x + (dx / d) * .9; ghost.pos.z = o.pos.z + (dz / d) * .9; }

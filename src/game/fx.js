@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { audio, sfx } from './core/audio.js';
 import { G, S, NET, seat, human, here } from './core/state.js';
 import { bits, touch } from './core/stage3d.js';
-import { setUi, getUi } from './core/store.js';
+import { setUi, getUi, dom } from './core/store.js';
 import { save } from './core/save.js';
 import { clamp, pick, ord } from './core/util.js';
 import { bubble, stampAt } from './labels.js';
@@ -39,6 +39,9 @@ export function shake(n, who = null) {
   emit('h', +n.toFixed(2), who && who.map(seat));
 }
 export const beat = n => { audio.tempo(n); emit('m', n); };
+
+// The crosshair jumps when your staple lands.
+export const hitMark = () => dom.cross?.animate?.([{ scale: 1.9, color: '#ff3d5a' }, { scale: 1, color: '#fff' }], { duration: 180 });
 
 /* ---------- Words ---------- */
 export const LINES = {
@@ -103,6 +106,7 @@ export function act(e, news) {
   else if (t === 'h') { if (mine(b)) shake(clamp(+a || 0, 0, 1)); }
   else if (t === 'm') audio.tempo(clamp(+a || 1, 1, 1.6));
   else if (t === 'n') note(text(a));
+  else if (t === 'k') { if (a === seat(S.me)) hitMark(); }
   else news(t, a, b, c);
 }
 export { pick };

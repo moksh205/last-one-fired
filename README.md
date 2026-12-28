@@ -1,6 +1,6 @@
 # Last One Fired
 
-A floppy office party game for the browser. Six modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
+A floppy office party game for the browser. Seven modes, 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
 
 ## Put it online
 
@@ -41,6 +41,8 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 - **Mode names and texts:** `src/game/modes/index.js`
 - **Colors of the places:** `PLACES` at the bottom of `src/game/world/places.js`
 - **Goals needed to win Office Football:** `GOALS` in `src/game/modes/football.js`
+
+- **When overtime starts in Staple Shootout:** `OVERTIME` in `src/game/modes/shoot.js`
 
 ## Online rooms
 

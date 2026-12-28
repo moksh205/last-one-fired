@@ -1,12 +1,14 @@
 // Everything on the screen while you play.
 import { useEffect, useRef, useState } from 'react';
 import { bind, useUi } from '../game/core/store.js';
-import { press, stickHandlers, resetInput } from '../game/core/input.js';
+import { press, stickHandlers, resetInput, turn } from '../game/core/input.js';
+import { spotOf } from '../game/core/stage3d.js';
+import { touch } from '../game/core/device.js';
 import { RULES } from '../game/modes/index.js';
 import { TEAMS } from '../game/modes/football.js';
 import { ord } from '../game/core/util.js';
 import { pause } from '../game/index.js';
-import { Dive, Fist, Jump, Boot } from './Icons.jsx';
+import { Dive, Fist, Jump, Boot, Aim as Aim2 } from './Icons.jsx';
 
 const clock = n => `${(n / 60) | 0}:${String(n % 60).padStart(2, '0')}`;
 
@@ -36,8 +38,23 @@ function Feed() {
   const feed = useUi(s => s.feed);
   return <div id="feed" role="log">{feed.map(n => <div key={n.id}>{n.parts.map((p, i) => <span key={i} className={p.cls || ''}>{p.t}</span>)}</div>)}</div>;
 }
+// Dragging turns your head, also while the thumb rests on the shoot button.
+const spots = new Map();
+const drag = {
+  down: e => { spots.set(e.pointerId, spotOf(e)); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* old browser */ } },
+  move: e => { const was = spots.get(e.pointerId); if (!was) return; const now = spotOf(e); spots.set(e.pointerId, now); turn((now[0] - was[0]) * .007, (now[1] - was[1]) * .005); },
+  up: e => spots.delete(e.pointerId)
+};
+function Aim() {
+  const locked = useUi(s => s.locked);
+  return <>
+    <div id="hurt" ref={bind('hurt')} />
+    <div id="cross" ref={bind('cross')}><i /></div>
+    {!locked && !touch && <p id="aimhint">Click to aim with the mouse</p>}
+  </>;
+}
 function Thumbs() {
-  const { primary, kick } = useUi(s => s.hud), knob = useRef(null), dot = useRef(null), pad = useRef(null);
+  const { primary, kick, fpp } = useUi(s => s.hud), knob = useRef(null), dot = useRef(null), pad = useRef(null);
   const handlers = useRef(null);
   useEffect(() => resetInput, []);
   handlers.current ||= stickHandlers((x, y, dx, dy) => {
@@ -45,10 +62,12 @@ function Thumbs() {
     knob.current.style.left = x + 'px'; knob.current.style.top = y + 'px'; dot.current.style.transform = `translate(${dx * 66}%,${dy * 66}%)`;
   });
   const hold = name => { const off = e => { press(name, false); e.currentTarget.classList.remove('on'); }; return { onPointerDown: e => { e.preventDefault(); press(name, true); e.currentTarget.classList.add('on'); }, onPointerUp: off, onPointerCancel: off, onPointerLeave: off }; };
+  const shot = hold('a'), aimShot = fpp && { onPointerDown: e => { shot.onPointerDown(e); drag.down(e); }, onPointerMove: drag.move, onPointerUp: e => { shot.onPointerUp(e); drag.up(e); }, onPointerCancel: e => { shot.onPointerCancel(e); drag.up(e); }, onPointerLeave: shot.onPointerLeave };
   return <>
+    {fpp && <div id="look" onPointerDown={drag.down} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up} />}
     <div id="pad" ref={pad} {...handlers.current} /><div id="knob" ref={knob} hidden><i ref={dot} /></div>
-    <button className="b tb blue" id="bDive" ref={bind('dive')} {...hold('b')}><Dive />Dive</button>
-    <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...hold('a')}>{primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
+    <button className="b tb blue" id="bDive" ref={bind('dive')} {...hold('b')}>{fpp ? <><Jump />Jump</> : <><Dive />Dive</>}</button>
+    <button className={'b tb ' + (primary === 'jump' ? 'grn' : 'redb')} id="bHit" {...(aimShot || shot)}>{fpp ? <><Aim2 />Shoot</> : primary === 'jump' ? <><Jump />Jump</> : kick ? <><Boot />Kick</> : <><Fist />Hit</>}</button>
   </>;
 }
 function Emotes() {
@@ -63,10 +82,10 @@ function Emotes() {
   );
 }
 export default function Hud() {
-  const { spec, online } = useUi(s => s.hud), tip = useUi(s => s.tip);
+  const { spec, online, fpp } = useUi(s => s.hud), tip = useUi(s => s.tip);
   return (
     <div id="hud" className={spec ? 'gone' : ''}>
-      <Thumbs /><Count /><Middle /><Emotes />
+      {fpp && <Aim />}<Thumbs /><Count /><Middle /><Emotes />
       <button className="b" id="pause" onClick={pause}>{online ? 'Menu' : 'Pause'}</button>
       <Feed />
       <div id="tip" className={tip ? 'on' : ''}>{tip && RULES[tip]?.tip.map((t, i) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}</div>

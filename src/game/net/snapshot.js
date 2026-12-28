@@ -62,14 +62,16 @@ export function unpack(b) {
   } catch { return null; }
 }
 
+const clampPitch = n => Math.max(-.9, Math.min(.9, n));
 const unit = n => Math.round(Math.max(-1, Math.min(1, n)) * 100);
 export function packKeys(n, i) {
-  const b = new ArrayBuffer(6), d = new DataView(b);
-  d.setUint8(0, 2); d.setUint16(1, n & 65535); d.setInt8(3, unit(i.x)); d.setInt8(4, unit(i.z)); d.setUint8(5, (i.hit ? 1 : 0) | (i.dive ? 2 : 0) | (((i.emote || 0) & 3) << 2));
+  const b = new ArrayBuffer(10), d = new DataView(b), aims = i.yaw !== undefined;
+  d.setUint8(0, 2); d.setUint16(1, n & 65535); d.setInt8(3, unit(i.x)); d.setInt8(4, unit(i.z)); d.setUint8(5, (i.hit ? 1 : 0) | (i.dive ? 2 : 0) | (((i.emote || 0) & 3) << 2) | (aims ? 16 : 0));
+  if (aims) { d.setInt16(6, Math.round(Math.atan2(Math.sin(i.yaw), Math.cos(i.yaw)) * 10000)); d.setInt16(8, Math.round(i.pitch * 10000)); }
   return b;
 }
 export function unpackKeys(b) {
-  if (b.byteLength !== 6) return null;
+  if (b.byteLength !== 10) return null;
   const d = new DataView(b); if (d.getUint8(0) !== 2) return null;
-  const f = d.getUint8(5); return { n: d.getUint16(1), x: d.getInt8(3) / 100, z: d.getInt8(4) / 100, hit: !!(f & 1), dive: !!(f & 2), emote: (f >> 2) & 3 };
+  const f = d.getUint8(5); return { n: d.getUint16(1), x: d.getInt8(3) / 100, z: d.getInt8(4) / 100, hit: !!(f & 1), dive: !!(f & 2), emote: (f >> 2) & 3, ...(f & 16 ? { yaw: d.getInt16(6) / 10000, pitch: clampPitch(d.getInt16(8) / 10000) } : {}) };
 }

@@ -23,5 +23,5 @@
   "engines": {
     "node": ">=20.19"
   },
-  "description": "A floppy office party game with six modes and online rooms."
+  "description": "A floppy office party game with seven modes and online rooms."
 }

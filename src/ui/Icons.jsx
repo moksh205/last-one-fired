@@ -13,6 +13,8 @@ export const Dive = () => <Line w={3.6}><path d="M4 7c7-3 13 1 14 11M12.500 14l5
 export const Jump = () => <Line w={4}><path d="M12 20V5M5 11.500L12 4.500l7 7" /></Line>;
 export const Boot = () => <Solid><path d="M5 3.500h7.500V11l6.300 2.300A4.500 4.500 0 0 1 21.500 17.500V19H5z" /><rect x="5" y="19.500" width="16.500" height="2.500" rx="1.200" /></Solid>;
 
+export const Aim = () => <Line w={2.8}><circle cx="12" cy="12" r="7" /><path d="M12 2v5M12 17v5M2 12h5M17 12h5" /></Line>;
+
 // One picture for each mode.
 export function ModeIcon({ kind }) {
   switch (kind) {
@@ -21,6 +23,7 @@ export function ModeIcon({ kind }) {
     case 'floor': return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="3" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="12.900" y="3" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="2.500" y="13.200" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="14" y="14.600" width="8" height="8" rx="2" fill="#fff" opacity=".75" transform="rotate(18 18 18.600)" /></svg>;
     case 'ball': return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#fff" /><path d="M12 7.200l4.500 3.300-1.700 5.300H9.200l-1.700-5.300z" fill="var(--ink)" /><path d="M12 7.200V3M16.500 10.500l4-1.500M14.800 15.800l2.600 3.500M9.200 15.800l-2.600 3.500M7.500 10.500l-4-1.500" stroke="var(--ink)" strokeWidth="1.800" /></svg>;
     case 'cup': return <Solid><path d="M6 3h12v6a6 6 0 0 1-12 0z" /><path d="M6 5H2.800c0 4 1.500 6 4.200 6M18 5h3.200c0 4-1.500 6-4.200 6" fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" /><rect x="10.600" y="14" width="2.800" height="4" /><rect x="6.500" y="17.500" width="11" height="3.700" rx="1.500" /></Solid>;
+    case 'shoot': return <Aim />;
     default: return <Fist />;
   }
 }

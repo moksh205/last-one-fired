@@ -7,11 +7,25 @@ import { clamp, R } from './core/util.js';
 import { NONE } from './world/World.js';
 import { RULES } from './modes/index.js';
 import { TEAMS } from './modes/football.js';
+import { look as aim } from './core/input.js';
 
 const eye = new THREE.Vector3(0, 24, 26), look = new THREE.Vector3(), E = new THREE.Vector3(), L = new THREE.Vector3();
 export const jumpTo = (x, y, z) => eye.set(x, y, z);
 
+// Changes between the wide view from above and the view from your own eyes.
+function lens(fov, near) { if (camera.fov === fov) return; camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
+function ownEyes(dt) {
+  const f = S.me, { x, y, z } = f.pos, s = Math.sin(aim.yaw), c = Math.cos(aim.yaw);
+  lens(75, .08); camera.position.set(x, y + 1.7, z); camera.rotation.set(aim.pitch, aim.yaw + Math.PI, 0, 'YXZ');
+  eye.copy(camera.position); look.set(x + s * 6, y + 1.7, z + c * 6); // so leaving this view glides
+  if (G.shake > 0 && save.shake) { G.shake = Math.max(0, G.shake - dt * 2.4); const k = G.shake * G.shake * .25; camera.position.x += (R() - .5) * k; camera.position.y += (R() - .5) * k; }
+  camera.updateMatrixWorld();
+}
+
 export function moveCamera(dt) {
+  S.eyes = !!RULES[G.kind].fpp && ['count', 'play', 'over'].includes(G.state) && S.me.alive && !S.me.empty;
+  if (S.eyes) return ownEyes(dt);
+  lens(42, .5);
   const { me, time } = S, wide = camera.aspect > 1.05, tall = clamp(1.25 / camera.aspect, 1, 2.05) * (touch && camera.aspect > 1.4 ? .87 : 1); // closer on a sideways phone
   let speed = 4.2;
   if (G.state === 'menu') {
@@ -37,9 +51,9 @@ const arrow = new THREE.Mesh(new THREE.ConeGeometry(.26, .5, 4).rotateX(Math.PI)
 export function markPeople() {
   const idle = G.state === 'menu' || G.state === 'shop';
   S.all.forEach((f, i) => {
-    const r = rings[i], mine = f === S.me, on = !idle && f.alive && !f.empty && (mine || f.team !== undefined); r.visible = false; if (!on) return;
+    const r = rings[i], mine = f === S.me, on = !idle && f.alive && !f.empty && !(mine && S.eyes) && (mine || f.team !== undefined); r.visible = false; if (!on) return;
     const c = f.centre, y = world.ground(c.x, c.z, c.y); if (y === NONE || y > c.y) return;
     r.visible = true; r.position.set(c.x, y + .04, c.z); r.scale.setScalar(mine && f.team !== undefined ? 1.35 : 1); r.material.color.set(f.team !== undefined ? TEAMS[f.team][1] : '#ffffff'); r.material.opacity = f.shield > 0 ? .4 + Math.sin(S.time * 25) * .4 : .95;
   });
-  const c = S.me.centre; arrow.visible = !idle && S.me.alive && !S.me.empty; arrow.position.set(c.x, c.y + 2.95 + Math.sin(S.time * 5) * .1, c.z); arrow.rotation.y = S.time * 2;
+  const c = S.me.centre; arrow.visible = !idle && !S.eyes && S.me.alive && !S.me.empty; arrow.position.set(c.x, c.y + 2.95 + Math.sin(S.time * 5) * .1, c.z); arrow.rotation.y = S.time * 2;
 }

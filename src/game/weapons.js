@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { merged, paint, box, cyl, ball } from './world/shapes.js';
 import { HX, HZ } from './world/World.js';
-import { G, S, NET, human, tough } from './core/state.js';
-import { scene, world, bits } from './core/stage3d.js';
+import { G, S, NET, human, seat, tough } from './core/state.js';
+import { scene, world, bits, camera } from './core/stage3d.js';
 import { R, pick, angDiff } from './core/util.js';
-import { snd, boom, shake, say, stamp, hud, puff, stinkBits, LINES } from './fx.js';
+import { snd, boom, shake, say, stamp, hud, puff, stinkBits, hitMark, emit, LINES } from './fx.js';
 import { RULES } from './modes/index.js';
 
 export const GEO = {
@@ -24,7 +24,7 @@ export const INFO = { stapler: ['Stapler', 16], keyboard: ['Keyboard', 7], chair
 export const THROW = ['chair', 'lunch', 'cactus'], SWING = ['keyboard', 'duck', 'mop'];
 
 const stapleMat = new THREE.MeshLambertMaterial({ color: '#f4f6f8', emissive: '#777' });
-export function thing(kind) { const m = new THREE.Mesh(GEO[kind], kind === 'staple' ? stapleMat : paint); m.scale.setScalar(1.18); m.castShadow = kind !== 'staple'; scene.add(m); return m; }
+export function thing(kind) { const m = new THREE.Mesh(GEO[kind], kind === 'staple' ? stapleMat : paint); m.scale.setScalar(1.18); m.castShadow = kind !== 'staple'; m.rotation.order = kind === 'staple' ? 'YXZ' : 'XYZ'; scene.add(m); return m; }
 const discGeo = new THREE.RingGeometry(.5, .68, 24).rotateX(-Math.PI / 2), discMat = new THREE.MeshBasicMaterial({ color: '#fff6c9', transparent: true, opacity: .85, depthWrite: false });
 export function disc() { const d = new THREE.Mesh(discGeo, discMat); scene.add(d); return d; }
 
@@ -44,7 +44,7 @@ export function hold(f, kind) {
 }
 export function hudWeapon() {
   const { item, ammo } = S.me;
-  hud({ weapon: item ? INFO[item][0] : 'Fists', ammo: item ? (THROW.includes(item) ? 'throw it' : item === 'extinguisher' ? Math.round((ammo / 45) * 100) + '%' : ammo + ' left') : 'no weapon' });
+  hud({ weapon: item ? INFO[item][0] : 'Fists', ammo: item ? (THROW.includes(item) ? 'throw it' : item === 'extinguisher' ? Math.round((ammo / 45) * 100) + '%' : ammo ? ammo + ' left' : 'reloading…') : 'no weapon' });
 }
 
 /* ---------- Being hit ---------- */
@@ -87,14 +87,17 @@ function face(f, e) { const c = e.centre; f.yaw = Math.atan2(c.x - f.pos.x, c.z 
 
 export function attack(f) {
   if (f.atkCd > 0 || f.state !== 'up' || f.grip < .35 || f.done) return;
-  const mine = f === S.me, k = f.item, ballNear = G.ball && Math.hypot(G.ball.pos.x - f.pos.x, G.ball.pos.z - f.pos.z) < 3;
-  const aim = ballNear ? null : aimAt(f, k === 'stapler' ? 13 : THROW.includes(k) ? 10 : k === 'extinguisher' ? 5 : 3.2, k === 'stapler' ? .7 : 1.3);
+  const mine = f === S.me, k = f.item, fpp = !!RULES[G.kind].fpp, own = fpp && human(f); // own: aimed by a person, so no help
+  if (fpp && k === 'stapler' && f.ammo <= 0) return;
+  const ballNear = G.ball && Math.hypot(G.ball.pos.x - f.pos.x, G.ball.pos.z - f.pos.z) < 3;
+  const aim = ballNear || own ? null : aimAt(f, k === 'stapler' ? 13 : THROW.includes(k) ? 10 : k === 'extinguisher' ? 5 : 3.2, k === 'stapler' ? .7 : 1.3);
   if (aim) face(f, aim);
   if (ballNear) f.yaw = Math.atan2(G.ball.pos.x - f.pos.x, G.ball.pos.z - f.pos.z);
   if (aim && !human(f) && G.state === 'play' && human(aim)) { // Bots aim where you are going, not where you are.
     const q = aim.centre, d = Math.hypot(q.x - f.pos.x, q.z - f.pos.z), t = (d / (k === 'stapler' ? 24 : k === 'chair' ? 17 : 11)) * Math.min(1, tough());
     if (d > 2.5) f.yaw = Math.atan2(q.x + aim.vel.x * t - f.pos.x, q.z + aim.vel.z * t - f.pos.z);
   }
+  if (fpp && !own) f.yaw += (R() - .5) * Math.max(.2, .6 - tough() * .25); // bots miss sometimes
   const sx = Math.sin(f.yaw), sz = Math.cos(f.yaw);
   f.atk = 1; if (mine && k) G.stat.used?.add(k);
   if (k === 'extinguisher') {
@@ -106,9 +109,11 @@ export function attack(f) {
       if (e.state === 'up') { e.kick.x += sx * 2.7; e.kick.z += sz * 2.7; e.slow = .15; e.grip = Math.min(e.grip, .6); } else for (let i = 0; i < 13; i++) { e.o[i * 3] -= sx * .022; e.o[i * 3 + 2] -= sz * .022; }
     }
   } else if (k === 'stapler') {
-    f.atk = 0; f.atkCd = human(f) ? .15 : .24;
-    const m = thing('staple'), a = f.yaw + (R() - .5) * .09; m.position.set(f.pos.x + sx - sz * .2, 1.42, f.pos.z + sz + sx * .2); m.rotation.y = a;
-    S.shots.push({ kind: 'staple', m, by: f, vx: Math.sin(a) * 24, vy: 0, vz: Math.cos(a) * 24, t: 0, id: NET.id++ & 255 }); snd('staple', [f]);
+    f.atk = fpp ? .6 : 0; f.atkCd = human(f) ? .15 : fpp ? .9 : .24;
+    const m = thing('staple'), a = f.yaw + (R() - .5) * (fpp ? .012 : .09), p = own ? f.pitch : 0, sp = fpp ? 40 : 24, flat = Math.cos(p) * sp;
+    if (fpp) m.position.set(f.pos.x + sx * .6, f.pos.y + 1.66 + Math.sin(p) * .6, f.pos.z + sz * .6); else m.position.set(f.pos.x + sx - sz * .2, 1.42, f.pos.z + sz + sx * .2);
+    m.rotation.set(-p, a, 0);
+    S.shots.push({ kind: 'staple', m, by: f, vx: Math.sin(a) * flat, vy: Math.sin(p) * sp, vz: Math.cos(a) * flat, t: 0, id: NET.id++ & 255 }); snd('staple', [f]);
   } else if (THROW.includes(k)) {
     f.atkKind = 'throw'; f.atkCd = .5;
     const m = thing(k); m.position.set(f.pos.x + sx * .5, 2.3, f.pos.z + sz * .5); m.rotation.y = f.yaw;
@@ -119,7 +124,8 @@ export function attack(f) {
     f.atkKind = big ? 'swing' : 'punch'; f.swing *= -1; f.atkCd = big ? .5 : .32; f.pend = .09; f.pendK = big ? k : ''; f.combo = S.time - (f.comboT || 0) < 1.1 ? (f.combo || 0) + 1 : 1; f.comboT = S.time;
     f.kick.x += sx * 2.6; f.kick.z += sz * 2.6; snd('whoosh', [f], .7, .25);
   }
-  if (k && !SWING.includes(k) && --f.ammo <= 0) hold(f, null); else if (mine) hudWeapon();
+  const empty = !!k && !SWING.includes(k) && --f.ammo <= 0;
+  if (empty && !fpp) hold(f, null); else { if (empty) f.atkCd = 1.3; if (mine) hudWeapon(); } // first person reloads
 }
 
 const EMOTES = ['', 'Hi!', 'Dance break!', 'HA HA HA!'];
@@ -205,13 +211,17 @@ export function things(dt) {
     let end = s.t > (light ? .62 : 4) || m.position.y < -30;
     for (const f of all) if (!end && f !== s.by && f.alive && !s.hit?.has(f)) {
       const c = f.centre, d = Math.hypot(c.x - m.position.x, c.z - m.position.z); if (d > (light ? .55 : 1.05) || Math.abs(c.y + .1 - m.position.y) > 1.25 || s.done) continue;
-      if (light) { if (hurt(s.by, f, s.vx, s.vz, { stress: 3.6, power: 1.9, kind: 'stapler' })) snd('staple', null, .4); end = true; }
+      if (light) {
+        const fpp = RULES[G.kind].fpp;
+        if (hurt(s.by, f, s.vx, s.vz, { stress: fpp ? (human(s.by) ? 15 : 9) : 3.6, power: 1.9, kind: 'stapler' })) { snd('staple', null, .4); if (fpp) { if (s.by === S.me) hitMark(); emit('k', seat(s.by)); } }
+        end = true;
+      }
       else if (s.kind === 'chair') { s.hit.add(f); hurt(s.by, f, s.vx, s.vz, { stress: 17, power: 10, down: true, kind: 'chair' }); s.vx *= .45; s.vz *= .45; s.vy = 4; }
       else if (s.kind === 'cactus') { hurt(s.by, f, s.vx, s.vz, { stress: 30, power: 6, down: true, kind: 'cactus' }); say(f, 'SPIKES!'); boom('spikes', m.position.x, m.position.y, m.position.z); end = true; }
       else { splat(s, m); end = true; }
     }
     const p = m.position;
-    if (!end && light && world.deskAt(p.x, p.z) && p.y < .9) end = true;
+    if (!end && light && ((world.deskAt(p.x, p.z) && p.y < .9) || (p.y < .03 && p.y > -1 && world.solid(p.x, p.z)))) end = true;
     if (!end && !light && p.y < .3 && p.y > -1 && world.solid(p.x, p.z)) {
       if (s.kind === 'lunch') { splat(s, m); end = true; }
       else { p.y = .3; s.vy = Math.abs(s.vy) * .42; s.vx *= .6; s.vz *= .6; if (!s.done) snd('slam', null, .4); if (s.vy < 1.5) { s.done = true; if (s.t > 2.2) end = true; } }
@@ -239,7 +249,13 @@ const h = new THREE.Vector3();
 export function drawPeople() {
   for (const f of S.all) {
     if (!f.hidden) f.draw();
+    if (f === S.me && !f.hidden) for (const q of Object.values(f.parts)) q.visible = !S.eyes; // you do not see yourself from inside
     const m = f.heldMesh; if (!m) continue;
+    if (f === S.me && S.eyes) { // your own stapler, held in front of the camera
+      m.position.set(.36, -.36, -.7 + (f.atk > 0 ? f.atk * .07 : 0)).applyQuaternion(camera.quaternion).add(camera.position);
+      m.quaternion.copy(camera.quaternion); m.rotateY(Math.PI); m.scale.setScalar(.45); m.castShadow = false; continue;
+    }
+    if (f === S.me) m.scale.setScalar(1.18);
     if (f.item === 'chair') { f.hands(h); m.position.set(h.x, h.y + 1.25, h.z); m.rotation.set(Math.PI, f.yaw, 0); }
     else if (f.item === 'lunch' || f.item === 'cactus') { f.hands(h); m.position.set(h.x, h.y + .12, h.z); m.rotation.set(0, f.yaw, 0); }
     else if (SWING.includes(f.item)) { f.hand(h); m.position.copy(h); const a = Math.atan2(h.x - f.pos.x, h.z - f.pos.z); m.rotation.set(f.atk > 0 ? 0 : -.7, f.state === 'up' ? a : f.yaw, 0, 'YXZ'); }

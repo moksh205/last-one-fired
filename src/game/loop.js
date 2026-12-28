@@ -11,6 +11,7 @@ import { setUi } from './core/store.js';
 import { clamp } from './core/util.js';
 import { labels } from './labels.js';
 import { remember, blend, restore } from './smooth.js';
+import { syncLock } from './core/input.js';
 
 let last = 0, acc = 0, frames = 0, since = 0;
 function countFrames(now) {
@@ -23,7 +24,7 @@ export function advance(dt) {
   if (NET.live) tellFriends();
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .1); last = now; countFrames(now);
+  requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .1); last = now; countFrames(now); syncLock();
   if (!G.paused) {
     const guest = NET.live && NET.role === 'guest'; // a friend's browser already blends the host's pictures
     watchSpeed(dt); if (guest) watch(dt, now); else advance(dt);

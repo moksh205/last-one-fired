@@ -67,7 +67,7 @@ function heard(g, b) {
 // A friend's buttons. A quick tap counts even if it came and went between two ticks.
 export function friendKeys(f) {
   const g = f.guest, now = performance.now(); if (!g || now - g.at > 1200) return { x: 0, z: 0 };
-  const jump = RULES[G.kind].jump, i = { x: g.inp.x, z: g.inp.z, hit: g.inp.hit || g.tapA, dive: g.inp.dive || g.tapB, emote: g.tapE || 0 }; g.tapE = 0;
+  const jump = RULES[G.kind].jump, i = { x: g.inp.x, z: g.inp.z, hit: g.inp.hit || g.tapA, dive: g.inp.dive || g.tapB, emote: g.tapE || 0, yaw: g.inp.yaw, pitch: g.inp.pitch }; g.tapE = 0;
   if (jump ? f.ground || now - g.tapAt > 150 : f.atkCd <= 0) g.tapA = false; if (f.diveCd <= 0) g.tapB = false; return i;
 }
 export function sendLobby() {
@@ -106,7 +106,7 @@ export function tellFriends() { // 30 pictures a second to every friend in the r
       stress: Math.ceil(f.stress), item: f.item ? KINDS.indexOf(f.item) + 1 : 0, ammo: f.ammo, kills: f.kills, cd: Math.round((f.diveCd / 1.7) * 100), n: f.guest?.n || 0, yaw: f.yaw, p: f.p, pos: f.pos, vel: f.vel, kick: f.kick
     })),
     tiles: world.tiles.map(t => (t.state === FALLING && t.t <= 0 ? WARN : t.state)), panes: world.panes.map(p => p.ok),
-    brawl: G.kind !== 'brawl' ? null : {
+    brawl: G.kind !== 'brawl' && !RULES[G.kind].fpp ? null : { // things lying around and flying
       gust: G.gust > 0 ? 1 + WAYS.findIndex(w => w[0] === G.wind[0] && w[1] === G.wind[1]) : 0, lane: G.laneT > 0 ? (G.lane < 0 ? 1 : 2) : 0, car: { on: c.visible, x: c.position.x, y: c.position.y, z: c.position.z, dir: G.dir },
       props: world.props.map((p, i) => ({ ...pos(p.mesh), i, y: p.gone ? -50 : p.pos.y, moved: p.gone || p.pos.y !== 0 || Math.hypot(p.pos.x - p.hx, p.pos.z - p.hz) > .02 })).filter(p => p.moved).slice(0, 16),
       items: S.items.slice(0, 16).map(i => ({ id: i.id, k: KINDS.indexOf(i.kind), x: i.x, z: i.z })), shots: S.shots.slice(-40).map(s => ({ ...pos(s.m), id: s.id, k: KINDS.indexOf(s.kind) })), stinks: S.stinks.slice(-12)

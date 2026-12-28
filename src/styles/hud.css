@@ -40,6 +40,14 @@
 
 #tip:not(.on){visibility:hidden}#tip{position:absolute;left:var(--sl);top:calc(var(--st) + 6.4rem);background:var(--yel);border:.2rem solid var(--ink);padding:.7rem 1rem;border-radius:1.1rem;transform:translateX(-130%);transition:transform .5s,visibility .5s;max-width:18rem}#tip.on{transform:none}#tip b{background:#fff;border-radius:.4rem;padding:.05rem .45rem}#tip p{margin:.3rem 0}
 
+/* First person: crosshair, red edges and where to drag to look around */
+#cross{position:absolute;left:50%;top:50%;width:1.7rem;height:1.7rem;margin:-.85rem;color:#fff;filter:drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))}
+#cross::before,#cross::after{content:"";position:absolute;background:currentColor;border-radius:1rem}#cross::before{left:0;right:0;top:calc(50% - .08rem);height:.16rem}#cross::after{top:0;bottom:0;left:calc(50% - .08rem);width:.16rem}
+#cross i{position:absolute;inset:32%;border-radius:50%;border:.14rem solid currentColor}
+#hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 6rem 1.5rem var(--red)}
+#aimhint{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:1rem;padding:.4rem .9rem;white-space:nowrap}
+#look{display:none}.touch #look{display:block;position:absolute;right:0;top:0;width:50%;height:100%;pointer-events:auto;touch-action:none}.gone #look,.gone #cross,.gone #aimhint{display:none}
+
 /* Thumbs: stick on the left, big buttons on the right */
 #pad,.tb,#knob{display:none}
 .touch #pad{display:block;position:absolute;left:0;bottom:0;width:50%;height:78%;pointer-events:auto;touch-action:none}
