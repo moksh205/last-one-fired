@@ -1,6 +1,6 @@
 // Playing with friends: making a room, joining one, and what the host and the friends tell each other.
 import { Host, Guest, MAX } from './peer.js';
-import { findRelay } from './relay.js';
+import { checkRelay } from './relay.js';
 import { cleanCode, cleanName } from './text.js';
 import { pack, unpackKeys, KINDS, STATES } from './snapshot.js';
 import { startWatching, picture, stopWatching } from './watch.js';
@@ -29,7 +29,7 @@ export const players = () => [NET.self, ...NET.host.guests].slice(0, MAX);
 
 /* ---------- The "Play with friends" box ---------- */
 const busy = (msg, wait = false) => setUi({ join: { ...getUi().join, msg, wait } });
-export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); findRelay().then(r => setUi({ relay: r.state })); }
+export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); checkRelay().then(relay => setUi({ relay })); }
 export function closeJoin() { sfx.click(); setUi({ join: null }); if (NET.role && !NET.list.length) leaveRoom(); }
 function useName(name) {
   const n = cleanName(name); if (!n) { busy('Type your name first.'); return false; }

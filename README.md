@@ -31,7 +31,7 @@ Then open the address it shows. `npm run build` makes the finished site in the `
 | `src/game/people` | Characters, hats and how a floppy body moves |
 | `src/game/world` | Places, furniture and the race course |
 | `src/game/net` | Online rooms |
-| `src/relay.js` | The two values for the free relay |
+| `src/relay.js` | The free relay |
 | `src/game/core` | Saving, sound, controls and the 3D stage |
 | `src/game/bots.js` | How the bots think |
 | `src/game/match.js` | A round from start to finish |
@@ -55,13 +55,13 @@ On the same Wi-Fi, browsers can connect directly. From another home or on mobile
 
 1. Make a free account at [dashboard.metered.ca/signup](https://dashboard.metered.ca/signup?tool=turnserver) and give your app a name.
 2. Open **TURN Server**, then **Credentials**, and press **Create Credential** (some accounts show **Add Credential**).
-3. On the new row press **Get credential**, then **Show API Key**.
-4. Open `src/relay.js` and paste the app name and the API key between the quotes. Save.
+3. On the new row press **Get Credential**, then **Show ICE Servers Array**, and copy all of it.
+4. Open `src/relay.js` and paste it over the line `const iceServers = [];`. Save.
 5. Upload the change to GitHub and wait for Vercel to finish.
 
 To check it, press **Play with friends** in the game. The line at the bottom should say "Friends can join from any internet."
 
-The API key is made for web pages, so it may be public. Never put the **Secret Key** in the project. If the free relay traffic for the month runs out, rooms go back to working mostly on the same Wi-Fi.
+This block is made for web pages: every player's browser gets it. Never put the **Secret Key** in the project. If the free relay traffic for the month runs out, rooms go back to working mostly on the same Wi-Fi.
 
 People in a room can see each other's internet address, so share codes only with people you know.
 

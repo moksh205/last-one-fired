@@ -1,22 +1,23 @@
 // Finds the way between two browsers. STUN tells a browser its own address, which is enough on some
 // networks. The relay (TURN) carries the game when the two networks do not let each other in.
-import { RELAY_APP, RELAY_KEY } from '../../relay.js';
+import iceServers from '../../relay.js';
 
-const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
-const app = RELAY_APP.trim().replace(/^https?:\/\//, '').replace(/[./].*$/, ''), key = RELAY_KEY.trim(), KEEP = 600000;
-let asked = null, at = 0;
+const relays = (Array.isArray(iceServers) ? iceServers : []).filter(s => [s?.urls].flat().some(u => /^turns?:/.test(u)) && s.username && s.credential);
+export const SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...relays];
 
+// Asks the relay for a place, the same way a room does.
 async function ask() {
-  if (!app || !key) return { state: 'off', list: [STUN] };
-  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 6000);
+  if (!relays.length) return 'off';
+  let pc, t;
   try {
-    const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`, { signal: stop.signal });
-    const all = r.ok ? await r.json() : [], list = (Array.isArray(all) ? all : []).filter(s => /^turns?:/.test(s?.urls) && s.username && s.credential).map(s => ({ urls: s.urls, username: s.username, credential: s.credential }));
-    return list.length ? { state: 'on', list: [STUN, ...list] } : { state: 'bad', list: [STUN] };
-  } catch { return { state: 'bad', list: [STUN] }; } finally { clearTimeout(t); }
+    pc = new RTCPeerConnection({ iceServers: relays, iceTransportPolicy: 'relay' }); pc.createDataChannel('test');
+    return await new Promise((ok, no) => {
+      t = setTimeout(() => ok('bad'), 9000);
+      pc.onicecandidate = e => { if (!e.candidate) ok('bad'); else if (e.candidate.candidate) ok('on'); };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(no);
+    });
+  } catch { return 'bad'; } finally { clearTimeout(t); pc?.close(); }
 }
-// state: on (friends can be anywhere), off (no key yet), bad (the key or the service did not work).
-export function findRelay() {
-  if (!asked || performance.now() - at > KEEP) { at = performance.now(); const now = (asked = ask()); now.then(r => { if (r.state === 'bad' && asked === now) asked = null; }); }
-  return asked;
-}
+// on: friends can be anywhere. off: nothing pasted yet. bad: the relay said no or did not answer.
+let asked = null;
+export const checkRelay = () => (asked ??= ask().then(s => { if (s === 'bad') asked = null; return s; }));
