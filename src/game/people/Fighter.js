@@ -205,7 +205,7 @@ export class Fighter {
   }
 
   walk(dt, world, inp) {
-    if (world.course?.city) return world.course.walk ? world.course.walk(this, dt, world, inp) : cityWalk(this, dt, world, inp);
+    if (world.course?.city) return world.course.feet ? world.course.feet(this, dt, world, inp) : cityWalk(this, dt, world, inp);
     const speed = (this.item === 'chair' ? 5.4 : 6.4) * (this.slow > 0 ? .6 : 1), l = Math.hypot(inp.x, inp.z), q = l > 1 ? 1 / l : 1, ease = 1 - Math.exp(-dt * (this.ground ? 13 : 7));
     this.vel.x += (inp.x * q * speed - this.vel.x) * ease; this.vel.z += (inp.z * q * speed - this.vel.z) * ease;
     this.kick.multiplyScalar(Math.exp(-dt * 6));

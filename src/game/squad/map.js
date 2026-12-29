@@ -68,7 +68,7 @@ export const spot = ([c, r]) => ({ x: X(c), z: Z(r) });
 
 export class Depot extends City {
   get kind() { return 'squad'; } get seed() { return 77; } get size() { return 60; }
-  walk(f, dt, world, inp) { return squadWalk(f, dt, world, inp); }
+  feet(f, dt, world, inp) { return squadWalk(f, dt, world, inp); } // how people walk here
   make() {
     const B = this.build, used = PLAN.map(r => [...r].map(() => false)), near = (c, r) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (open(c + i, r + j)) return true; return false; };
     this.jars = []; this.trees = [];
