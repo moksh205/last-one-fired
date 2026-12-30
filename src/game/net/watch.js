@@ -64,7 +64,7 @@ function foresee(s, dt) {
   const rule = RULES[G.kind], i = S.all.indexOf(S.me), own = s.f[i]?.own, log = W.log; if (!own) { W.own = null; const l = log.length ? Math.min(.25, log.slice(-12).reduce((t, e) => t + e.dt, 0)) : .1; return l * .7; }
   const n = NET.n - ((NET.n - own.n) & 65535); let ahead = 0;
   ghost.pos.set(...own.pos); ghost.vel.set(...own.vel); ghost.kick.set(own.kick[0], 0, own.kick[1]); ghost.lost = false; ghost.item = S.me.item; ghost.slow = 0; ghost.yaw = 0; ghost.base = own.pos[1]; Object.assign(ghost, own.trail); ghost.rope = s.f[i].rope ? { ...s.f[i].rope } : null; ghost.pace = rule.drive ? S.me.pace ?? 1 : 1; const open = !!world.course?.city; if (open) ghost.yaw = S.me.yaw;
-  const g = world.ground(ghost.pos.x, ghost.pos.z, ghost.pos.y); ghost.ground = g !== NONE && ghost.pos.y <= g + .06 && own.vel[1] <= .05;
+  const g = world.ground(ghost.pos.x, ghost.pos.z, ghost.pos.y); ghost.ground = g !== NONE && ghost.pos.y <= g + .06 && own.vel[1] <= .05; ghost.air = ghost.ground ? 0 : 1; ghost.want = 0; ghost.jw = own.trail.held;
   for (const e of log) {
     if (e.n <= n) continue; ahead += e.dt; if (G.state !== 'play' || ghost.lost || S.me.done) continue;
     ghost.walk(e.dt, world, { x: e.x, z: e.z, jump: e.jump, zip: e.zip, walk: e.walk, yaw: rule.drive ? 0 : undefined });

@@ -17,7 +17,7 @@ export function bookOf(city) {
       { id: 'first', icon: 'rings', name: 'First Day as a Hero', who: 'Dana, Dispatch', at: { x: s.x - 3.4, y: s.top, z: s.z - 4.4 }, pay: 30, steps: [
         { t: 'rings', text: 'Swing through the rings', say: 'Hi, hero! Jump off the roof and HOLD Jump. Your phone cord does the rest. Let go at the top!', pts: [[X[2], 24, s.z - 6], [X[2], 17, s.z - 30], [X[2], 25, s.z - 54], [X[2], 18, s.z - 78], [X[2], 27, Z[1] + 14], [-4, 24, Z[1]], [18, 20, Z[1]], [40, 27, Z[1]]] }] },
       { id: 'coffee', icon: 'cup', name: 'Hot Coffee', who: 'Barista Bo', at: street(X[3] - 7, Z[3] - 7), pay: 40, steps: [
-        { t: 'collect', item: 'cup', text: 'Bring the coffee to the roofs', time: 75, say: 'Three coffees, three roofs, and nobody likes it cold. Go, go, go!', pts: [up(roof(60, y + 50, 14)), up(roof(74, y - 8, 14)), up(roof(36, y - 52, 14))] }] },
+        { t: 'collect', item: 'cup', text: 'Bring the coffee to the roofs', time: 95, say: 'Three coffees, three roofs, and nobody likes it cold. Go, go, go!', pts: [up(roof(60, y + 50, 12, 30)), up(roof(74, y - 8, 12, 30)), up(roof(36, y - 52, 12, 30))] }] },
       { id: 'bank', icon: 'fist', name: 'Bank Trouble', who: 'Officer Ortiz', at: { x: P.bank.x - 8, y: 0, z: P.bank.z + 3 }, pay: 60, steps: [
         { t: 'fight', at: { x: P.bank.x, y: 0, z: P.bank.z + 5 }, waves: [3, 4], text: 'Stop the robbers', say: 'They want to rob the City Bank! Press Hit when you are close to them.' }] },
       { id: 'cat', icon: 'paw', name: 'Cat on the Clock', who: 'Little Mia', at: street(P.statue.x + 7, P.statue.z + 3), pay: 50, steps: [
@@ -29,7 +29,7 @@ export function bookOf(city) {
       { id: 'site', icon: 'hammer', name: 'Building Site Blues', who: 'Foreman Fay', at: street(P.site.x - 4, P.site.z + 19), pay: 70, steps: [
         { t: 'fight', at: P.site, r: 9, waves: [3, 3, 4], text: 'Clear the top floor', say: 'Some clowns took over my top floor. Send them home, please!' }] },
       { id: 'thief', icon: 'bag', name: 'Bag Thief', who: 'Grandma June', at: { x: X[1] + 7, y: 0, z: Z[3] - 7 }, pay: 50, steps: [
-        { t: 'chase', pace: .84, text: 'Catch the bag thief', say: 'That rascal took my bag! My best cookies are in there!', path: [[X[1] + 6, Z[3] - 26], [X[1] + 6, Z[2] - 6], [X[2] - 6, Z[2] - 6], [X[2] - 6, Z[1] - 6], [X[1] - 6, Z[1] - 6], [X[1] - 6, Z[0] + 6], [X[0] + 6, Z[0] + 6], [X[0] + 6, Z[2] + 6], [X[1] - 6, Z[2] + 6], [X[1] - 6, Z[4] - 6], [X[3] + 6, Z[4] - 6], [X[3] + 6, Z[3] + 6]] }] },
+        { t: 'chase', pace: .84, text: 'Catch the bag thief', say: 'That rascal took my bag! My best cookies are in there!', path: [[X[1] + 6, Z[2] - 2], [X[1] + 6, Z[2] - 6], [X[2] - 6, Z[2] - 6], [X[2] - 6, Z[1] - 6], [X[1] - 6, Z[1] - 6], [X[1] - 6, Z[0] + 6], [X[0] + 6, Z[0] + 6], [X[0] + 6, Z[2] + 6], [X[1] - 6, Z[2] + 6], [X[1] - 6, Z[4] - 6], [X[3] + 6, Z[4] - 6], [X[3] + 6, Z[3] + 6]] }] },
       { id: 'balloons', icon: 'balloon', name: 'Lost Balloons', who: 'Party Pat', at: street(city.parks[2].x - 6, city.parks[2].z + 15), pay: 60, steps: [
         { t: 'collect', item: 'balloon', r: 3.4, time: 120, text: 'Catch the balloons', say: 'The office party balloons flew away! The boss turns fifty today. Again.', pts: Array.from({ length: 8 }, (_, i) => { const a = i * .785 + .3, r = 34 + (i % 3) * 14; return up(roof(Math.cos(a) * r, y + Math.sin(a) * r, 12, 60), 2.6); }) }] },
       { id: 'boss', icon: 'star', name: 'Dr. Deadline', who: 'Dana, Dispatch', need: 6, at: { x: X[2] + 7, y: 0, z: Z[2] + 7 }, pay: 200, steps: [

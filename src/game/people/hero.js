@@ -4,6 +4,7 @@
 //   last: 1 while you hold on to a wall. wr: a short wait before the next cord. rope: the cord.
 import { NONE } from '../world/World.js';
 import { angDiff } from '../core/util.js';
+import { pace } from './gait.js';
 
 export const FEEL = {
   hero: { run: 9.4, jump: 11, grav: 23, climb: 10.5, swing: true, hard: -22, fall: -48 },
@@ -39,12 +40,12 @@ function roofAhead(f, c, grav, far) {
 }
 export function cityWalk(f, dt, world, inp) {
   const c = world.course, K = FEEL[c.kind], p = f.pos, v = f.vel, l = Math.hypot(inp.x, inp.z), q = l > 1 ? 1 / l : 1, ix = inp.x * q, iz = inp.z * q, run = K.run * (f.pace || 1) * (f.slow > 0 ? .6 : 1), tap = !!inp.jump && !f.held;
-  f.held = !!inp.jump; f.act = ''; f.wr = Math.max(0, f.wr - dt); f.kick.multiplyScalar(Math.exp(-dt * 6)); let y = null, x, z, turn = l > .15 ? Math.atan2(ix, iz) : null;
+  f.held = !!inp.jump; f.act = ''; f.want = tap ? .13 : Math.max(0, (f.want || 0) - dt); if (!f.ground && v.y > 2) f.want = 0; if (tap && !f.ground && f.air < .1 && v.y <= 0 && !f.rope && f.last !== 1) f.ground = true; /* a moment too late still counts */ f.wr = Math.max(0, f.wr - dt); f.kick.multiplyScalar(Math.exp(-dt * 6)); let y = null, x, z, turn = l > .15 ? Math.atan2(ix, iz) : null;
 
   if (inp.zip && K.swing && !f.ground) { const a = l > .2 ? Math.atan2(ix, iz) : f.yaw; f.rope = null; f.last = 0; v.set(Math.sin(a) * 25, Math.max(v.y, 0) * .4 + 5.5, Math.cos(a) * 25); f.wr = .2; f.yaw = a; }
   if (f.ground) {
     f.rope = null; f.last = 0; const e = 1 - Math.exp(-dt * 11); v.x += (ix * run - v.x) * e; v.z += (iz * run - v.z) * e;
-    if (tap && f.grip > .4) { v.y = K.jump; f.ground = false; f.hop = true; }
+    if (f.want > 0 && f.grip > .4) { v.y = K.jump; f.ground = false; f.hop = true; f.want = 0; f.air = 1; }
   } else {
     const w = f.rope || f.wr > .16 || f.crook ? null : c.wallBy(p.x, p.z, p.y), into = w ? -(ix * w.nx + iz * w.nz) : 0;
     if (w && (f.last === 1 || into > .3)) { // on a wall
@@ -58,7 +59,7 @@ export function cityWalk(f, dt, world, inp) {
     } else {
       f.last = 0;
       if (!f.rope && f.held && K.swing && f.wr <= 0 && (tap || v.y < 1.5) && p.y > 1.4 && (Math.hypot(v.x, v.z) > run * 1.35 || !roofAhead(f, c, K.grav, tap ? .4 : 1.3))) throwCord(f, c, ix, iz);
-      if (f.rope && !f.held) letGo(f);
+      if (f.rope) f.want = 0; if (f.rope && !f.held) letGo(f);
       if (f.rope) { f.act = 'swing'; [x, y, z] = swing(f, c, ix, iz, dt); turn = Math.atan2(v.x, v.z); }
       else {
         const h = Math.hypot(v.x, v.z), go = Math.max(run * .96, Math.min(h, TOP)), e = 1 - Math.exp(-dt * (h > run * 1.3 ? 1.7 : 5)); if (l > .1) { v.x += (ix * go - v.x) * e; v.z += (iz * go - v.z) * e; } else { const k = Math.exp(-dt * (h > run ? .3 : 1.2)); v.x *= k; v.z *= k; }
@@ -82,9 +83,9 @@ export function cityWalk(f, dt, world, inp) {
       if (under?.bounce && hit < -4) { v.y = under.bounce; f.boing = true; } else { v.y = 0; f.ground = true; if (under?.soft) f.soft = hit < -14; else if (hit < K.hard) f.slam = true; }
     }
   } else { p.y = floor; v.y = 0; f.ground = true; }
-  if (f.ground) f.base = p.y;
+  f.air = f.ground ? 0 : (f.air || 0) + dt; if (f.ground) f.base = p.y;
   if (turn !== null && (f.atk || 0) <= .2) f.yaw += angDiff(turn, f.yaw) * (1 - Math.exp(-dt * 13));
-  f.phase += dt * (3 + (f.act === 'crawl' ? Math.min(8, Math.abs(v.y)) : Math.min(8, f.moved)) * 2.1);
+  f.phase += dt * (f.act === 'crawl' ? 3 + Math.min(8, Math.abs(v.y)) * 2.1 : pace(f.moved));
 }
 
 // Poses for the air: hanging on the cord, climbing, and spreading your arms on the way down.

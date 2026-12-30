@@ -9,6 +9,7 @@ import { HAIR, HATS } from './hats.js';
 import { moves, landing, trailPose } from './parkour.js';
 import { cityWalk, cityPose } from './hero.js';
 import { GUNS } from '../squad/guns.js';
+import { air as airPose, feel, pace, run } from './gait.js';
 
 const HEAD = 0, SL = 1, SR = 2, PL = 3, PR = 4, EL = 5, WL = 6, ER = 7, WR = 8, KL = 9, FL = 10, KR = 11, FR = 12, N = 13;
 const REST = [[0, 2.02, .04], [.3, 1.5, 0], [-.3, 1.5, 0], [.17, .86, 0], [-.17, .86, 0], [.52, 1.2, -.05], [.58, .9, .18], [-.52, 1.2, -.05], [-.58, .9, .18], [.2, .47, .06], [.2, .09, 0], [-.2, .47, .06], [-.2, .09, 0]];
@@ -17,6 +18,7 @@ const STICKS = [[SL, SR], [PL, PR], [SL, PL], [SR, PR], [SL, PR], [SR, PL], [HEA
   .map(([a, b]) => [a, b, Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1], REST[a][2] - REST[b][2])]);
 const PAD = .42, JUMP = 9.6, GRAVITY = 24;
 
+const down0 = f => f.state !== 'up';
 const v = () => new THREE.Vector3();
 const A = v(), B = v(), D = v(), s_ = v(), u_ = v(), f_ = v(), m4 = new THREE.Matrix4();
 
@@ -82,7 +84,7 @@ export class Fighter {
     this.pos.set(x, y + drop, z); this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.chute.visible = false;
     this.unhide();
     for (let i = 0; i < N; i++) { this.local(REST[i], A); this.p.set([A.x, A.y, A.z], i * 3); this.o.set([A.x, A.y, A.z], i * 3); }
-    this.pp.set(this.p); this.ppos.copy(this.pos); this.pyaw = this.yaw; this.mood = null;
+    this.pp.set(this.p); this.ppos.copy(this.pos); this.pyaw = this.yaw; this.mood = null; this.mo = null; this.air = 0; this.want = 0;
   }
   local(r, out) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return out.set(this.pos.x + r[0] * c + r[2] * s, this.pos.y + r[1], this.pos.z - r[0] * s + r[2] * c); }
   point(i, out) { return out.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]); }
@@ -127,13 +129,14 @@ export class Fighter {
     }
 
     this.grip = this.state === 'down' ? 0 : Math.min(1, this.grip + dt * (this.grip < .25 ? .55 : 2.6));
+    feel(this, dt); const firm = this.ground && !down0(this) ? .72 : .55;
     const down = this.state === 'down', pose = down ? null : this.ease(dt, this.pose(time)), g = down ? 22 : 5, hold = this.grip * this.grip;
     for (let i = 0; i < N; i++) {
       const k = i * 3, vx = (p[k] - o[k]) * .988, vy = (p[k + 1] - o[k + 1]) * .988, vz = (p[k + 2] - o[k + 2]) * .988;
       o[k] = p[k]; o[k + 1] = p[k + 1]; o[k + 2] = p[k + 2];
       p[k] += vx; p[k + 1] += vy - g * dt * dt; p[k + 2] += vz;
       if (pose) {
-        this.local(pose[i], A); const w = (i === HEAD ? .3 : i < 5 ? .46 : i < 9 ? .34 : .5) * hold;
+        this.local(pose[i], A); const w = (i === HEAD ? .42 : i < 5 ? .56 : i < 9 ? .46 : firm) * hold;
         p[k] += (A.x - p[k]) * w; p[k + 1] += (A.y - p[k + 1]) * w; p[k + 2] += (A.z - p[k + 2]) * w;
       }
     }
@@ -217,7 +220,9 @@ export class Fighter {
     [x, z] = this.block(world, x, z);
     this.went = Math.hypot(x - this.pos.x, z - this.pos.z) / dt; this.pos.x = x; this.pos.z = z;
     const desk = world.deskAt(x, z), floor = desk && this.pos.y > desk.top - .2 ? desk.top : world.ground(x, z, this.pos.y);
-    if (inp.jump && this.ground && this.grip > .4) { this.vel.y = JUMP; this.ground = false; this.hop = true; }
+    // A press a moment too early or too late still counts.
+    const tap = !!inp.jump && !this.jw; this.jw = !!inp.jump; const kind = this.human !== false; this.want = tap && kind ? .13 : Math.max(0, (this.want || 0) - dt); if (held || (!this.ground && this.vel.y > 2)) this.want = 0;
+    if (this.grip > .4 && ((this.ground && (inp.jump || this.want > 0)) || (tap && kind && !held && !this.ground && this.air < .1 && this.vel.y <= 0))) { this.vel.y = JUMP; this.ground = false; this.hop = true; this.want = 0; this.air = 1; }
     if (this.ground && floor !== NONE && this.pos.y - floor < .3) { this.pos.y = floor; this.vel.y = 0; } // sticks to slopes
     else if (this.pos.y > floor + .01 || this.vel.y > 0) {
       if (!held) this.vel.y -= GRAVITY * dt;
@@ -225,10 +230,11 @@ export class Fighter {
       if (this.vel.y <= 0 && this.pos.y <= floor + (trail ? .02 : 0)) { this.pos.y = floor; if (!trail || !landing(this, trail.under)) this.vel.y = 0; }
     } else { this.pos.y = floor; this.vel.y = 0; }
     this.ground = this.pos.y <= floor + .02 && this.vel.y <= 0;
+    this.air = this.ground ? 0 : (this.air || 0) + dt;
     if (this.ground) this.base = this.pos.y;
     else if (floor === NONE && !held && this.pos.y < this.base - (trail ? 2.4 : .8)) this.tumble(dt);
     if (l > .15 && this.atk <= .2 && inp.yaw === undefined) this.yaw += angDiff(this.act === 'wall' || this.act === 'rope' ? Math.PI : Math.atan2(inp.x, inp.z), this.yaw) * (1 - Math.exp(-dt * 14));
-    this.phase += dt * (3 + Math.min(8, this.moved) * 2.1);
+    this.phase += dt * (this.act ? 3 + Math.min(8, this.moved) * 2.1 : pace(this.moved));
   }
   // Walls and desks stop your feet.
   block(world, x, z) {
@@ -243,22 +249,14 @@ export class Fighter {
   }
 
   pose(time) {
-    const m = this.state === 'out' ? 0 : Math.min(1, (this.moved || 0) / 5), s = Math.sin(this.phase), c = Math.cos(this.phase), P = (this._p ||= REST.map(r => [...r]));
+    const m = this.state === 'out' ? 0 : Math.min(1, (this.moved || 0) / 5), P = (this._p ||= REST.map(r => [...r]));
     for (let i = 0; i < N; i++) for (let a = 0; a < 3; a++) P[i][a] = REST[i][a];
-    const air = this.state === 'up' && !this.ground, bob = air ? 0 : s * s * .1 * m + Math.sin(time * 3 + this.phase) * .012, lean = m * .22;
+    const air = this.state === 'up' && !this.ground, own = !!this.act, bob = 0, lean = own ? m * .22 : 0;
     const set = (i, x, y, z) => { P[i][0] = x; P[i][1] = y + bob; P[i][2] = z; };
     for (const i of [HEAD, SL, SR, PL, PR, EL, WL, ER, WR]) { P[i][1] += bob; P[i][2] += lean * (REST[i][1] - .5); }
     if (this.state === 'out') { set(WL, .45, 2.5, .1); set(WR, -.45, 2.5, .1); set(EL, .5, 1.95, 0); set(ER, -.5, 1.95, 0); P[FL][2] = Math.sin(time * 5) * .4; P[FR][2] = -Math.sin(time * 5) * .4; return P; }
     if (air && this.act && (cityPose(this, P, set, time) || trailPose(this, P, set, time))) return P;
-    if (air) { // arms up, one knee up
-      set(WL, .78, 1.95, .12); set(EL, .6, 1.72, 0); set(WR, -.78, 1.95, .12); set(ER, -.6, 1.72, 0);
-      P[KL][1] = .78; P[KL][2] = .38; P[FL][1] = .42; P[FL][2] = .2; P[KR][2] = -.02; P[FR][1] = .2; P[FR][2] = -.34;
-      return P;
-    }
-    P[HEAD][0] += s * .06 * m;
-    P[KL][2] += s * .34 * m + .06 * m; P[KL][1] += Math.max(0, c) * .16 * m; P[FL][2] += s * .55 * m; P[FL][1] += Math.max(0, c) * .4 * m;
-    P[KR][2] -= s * .34 * m - .06 * m; P[KR][1] += Math.max(0, -c) * .16 * m; P[FR][2] -= s * .55 * m; P[FR][1] += Math.max(0, -c) * .4 * m;
-    P[WL][2] -= s * .5 * m - .15 * m; P[WL][1] += .28 * m; P[EL][2] -= s * .25 * m; P[WR][2] += s * .5 * m + .15 * m; P[WR][1] += .28 * m; P[ER][2] += s * .25 * m;
+    if (air) { airPose(this, P, time); if (!this.item && !(this.atk > 0)) return P; } else run(this, P, time);
     if (this.emote === 3) { // laugh: hands on tummy, head back and shaking
       const h = Math.abs(Math.sin(time * 14));
       set(WL, .2, 1.22 + h * .04, .46); set(WR, -.2, 1.22 + h * .04, .46); set(EL, .55, 1.3, .12); set(ER, -.55, 1.3, .12);

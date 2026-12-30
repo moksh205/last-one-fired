@@ -37,14 +37,20 @@ export function size() {
 // Where a finger is, in the game's own directions.
 export const spotOf = e => (view.side ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
 
-// Phones that struggle get a smaller picture first, then no shadows.
-let slow = 0;
+// Keeps the movement smooth. A device that cannot draw 50 pictures a second gets a slightly smaller
+// picture, step by step, and only then no shadows. If a step does not help (some phones never draw
+// faster to save battery), the picture goes back and stays sharp.
+let times = [], rest = 2, before = 0, tries = 0, sharp = 0, settled = false;
 export function watchSpeed(dt) {
-  slow = dt > .03 ? slow + 1 : Math.max(0, slow - .5);
-  if (slow < 70) return;
-  slow = 0;
-  if (ratio > 1) { ratio = Math.max(1, ratio - .5); size(); }
-  else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+  if (settled || document.hidden || (rest -= dt) > 0) return; times.push(dt); if (times.length < 50) return;
+  const m = [...times].sort((a, b) => a - b)[25]; times = [];
+  if (before && m > before * .93 && ++tries >= 2) { ratio = sharp; size(); settled = m < .04; before = 0; tries = 0; if (settled) return; }
+  else if (before && m <= before * .93) tries = 0;
+  if (m < .0205) { before = 0; return; }
+  if (!before) sharp = ratio; before = m; rest = .6;
+  if (ratio > 1) { ratio = Math.max(1, ratio - .25); size(); }
+  else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; before = 0; scene.traverse(o => { if (o.material) for (const q of [].concat(o.material)) q.needsUpdate = true; }); }
+  else if (ratio > .7) { ratio -= .15; size(); } else settled = true;
 }
 
 // Full screen and sideways, where the phone allows it. The screen also stays on.
