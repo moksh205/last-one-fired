@@ -10,6 +10,8 @@ import { tier } from '../core/device.js';
 export const TW = 14, TH = 10, TS = 2, HX = (TW * TS) / 2, HZ = (TH * TS) / 2;
 export const SOLID = 0, WARN = 1, FALLING = 2, GONE = 3;
 export const NONE = -99; // no floor here
+export const FOOT = .3; // how far your feet reach over the edge of a floor before you drop
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
 
@@ -110,7 +112,7 @@ export class World {
     for (const m of [...this.balloons, ...this.clouds]) m.visible = own;
     for (const b of Object.values(this.backdrops || {})) b.show(b === this.backdrop && !course?.city, grid);
     this.city.position.z = course ? -45 : 0;
-    for (const t of this.tiles) Object.assign(t, { state: SOLID, trap: 0, y: 0, vy: 0, t: 0, rx: 0, rz: 0, step: 0 });
+    for (const t of this.tiles) Object.assign(t, { state: SOLID, trap: 0, y: 0, vy: 0, t: 0, due: 0, rx: 0, rz: 0, step: 0 });
     for (const p of this.panes) { p.ok = grid && panes; p.ghost = goals && p.rot !== 0 && Math.abs(p.z) < 4; }
     this.car.visible = this.lane.visible = false;
     const show = grid && blocks;
@@ -186,7 +188,14 @@ export class World {
   // The height of the floor under a point, or NONE. y is how high the point is.
   ground(x, z, y) {
     if (this.course) return this.course.ground(x, z, y);
-    return y > -.7 && this.solid(x, z) ? 0 : NONE;
+    const t = y > -.7 && this.holder(x, z); return t ? (t.state === FALLING ? Math.min(0, t.y) : 0) : NONE;
+  }
+  // The tile that holds you: the one below you, or one next to it that your feet still touch.
+  // A tile that starts to fall takes you down a little before it lets go, so you can still jump off.
+  holder(x, z) {
+    const t = this.tileAt(x, z); if (t && t.state < FALLING) return t;
+    for (const [a, b] of AROUND) { const q = this.tileAt(x + a * FOOT, z + b * FOOT); if (q && q.state < FALLING) return q; }
+    return t && t.state === FALLING && t.y > -.3 ? t : null;
   }
   solid(x, z) {
     if (this.course) return this.course.ground(x, z, 50) !== NONE;
@@ -226,8 +235,9 @@ export class World {
     for (const p of this.panes) if (p.ok && p.tile.ring === r) { p.ok = false; if (Math.random() < .3) this.onGlass?.(p); }
     this.drawPanes();
   }
-  dropTile(t, delay = 0) { t.state = FALLING; t.vy = 0; t.t = -delay; }
-  growTile(t) { Object.assign(t, { state: SOLID, y: -1.5, vy: 0, t: 0, rx: 0, rz: 0, step: 0 }); }
+  // delay: the tile stays red, and stays solid, until its time has come.
+  dropTile(t, delay = 0) { if (delay > 0) { if (t.state === SOLID) t.t = 0; t.state = WARN; t.due = delay; } else { t.state = FALLING; t.vy = 0; t.t = 0; t.due = 0; } }
+  growTile(t) { Object.assign(t, { state: SOLID, y: -1.5, vy: 0, t: 0, due: 0, rx: 0, rz: 0, step: 0 }); }
 
   update(dt, time) {
     for (const m of this.clouds) {
@@ -244,7 +254,7 @@ export class World {
     if (this.course) return;
 
     for (const t of this.tiles) {
-      if (t.state === WARN) t.t += dt;
+      if (t.state === WARN) { t.t += dt; if (t.due > 0 && (t.due -= dt) <= 0) this.dropTile(t); }
       else if (t.state === FALLING) {
         t.t += dt;
         if (t.t > 0) { t.vy -= 26 * dt; t.y += t.vy * dt; t.rx += dt * ((t.i % 3) - 1); t.rz += dt * ((t.j % 3) - 1); if (t.y < -45) t.state = GONE; }

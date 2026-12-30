@@ -16,7 +16,7 @@ export const floor = {
     const few = (NET.live || G.cup) && G.total <= 3; G.t += few ? dt * 1.3 : dt;
     if (G.t > 1.4) for (const f of S.all) {
       if (!f.alive || (f.state === 'up' ? !f.ground : f.centre.y > 1.3)) continue;
-      const t = world.tileAt(f.pos.x, f.pos.z); if (t && t.state === SOLID && t.y > -.3) { t.state = WARN; t.t = 0; }
+      const t = world.holder(f.pos.x, f.pos.z); if (t && t.state === SOLID && t.y > -.3) { t.state = WARN; t.t = 0; }
     }
     const back = G.t < 12 ? 4 : G.t < 24 ? 6.5 : G.t < 36 ? 9 : 1e9;
     for (const t of world.tiles) {

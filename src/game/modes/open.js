@@ -124,7 +124,7 @@ function think(f, dt) {
   if ((f.went || 0) < .9 && go) { b.stuck = (b.stuck || 0) + dt; if (b.stuck > .35) { b.stuck = 0; b.round = .9; b.side = R() < .5 ? -1 : 1; } } else b.stuck = 0; if ((b.round = (b.round || 0) - dt) > 0) { out.x = (dz / d) * b.side + (dx / d) * .2; out.z = (-dx / d) * b.side + (dz / d) * .2; } // around the van
   if (d < 1.9 && Math.abs(foe.pos.y - p.y) < 1.2 && R() < dt * (f.boss ? 3.4 : 1.7)) out.hit = true; return safe(f, out);
 }
-function safe(f, out) { const g = city.ground(f.pos.x + out.x * 1.6, f.pos.z + out.z * 1.6, f.pos.y); if (f.ground && g < f.pos.y - 2) { out.x *= -.6; out.z *= -.6; } return out; } // they do not run off the roof
+function safe(f, out) { const g = city.ground(f.pos.x + out.x * 1.6, f.pos.z + out.z * 1.6, f.pos.y); if (f.ground && g < f.pos.y - 2 && f.pos.y > 4.5) { out.x *= -.6; out.z *= -.6; } return out; } // they do not run off the roof, but they do step down from an awning
 
 // Your second button: start a mission, hit, or pull yourself forward in the air.
 const foeBy = (f, r) => { let best = null, s = r; for (const e of crew()) if (e.alive && !e.ko && Math.abs(e.pos.y - f.pos.y) < 3.5) { const d = flat(e.pos, f.pos) - (Math.abs(angDiff(Math.atan2(e.pos.x - f.pos.x, e.pos.z - f.pos.z), f.yaw)) < 1 ? 1 : 0); if (d < s) { s = d; best = e; } } return best; };

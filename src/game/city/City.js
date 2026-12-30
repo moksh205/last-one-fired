@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Builder } from './Builder.js';
 import { paints } from './paints.js';
 import { seeded, clamp } from '../core/util.js';
-import { NONE } from '../world/World.js';
+import { NONE, FOOT } from '../world/World.js';
 
 const CELL = 12, key = (i, j) => i * 512 + j, V = new THREE.Vector3();
 export const EDGE = 161, MID = -100; // the map is a square around x 0, z -100
@@ -12,7 +12,7 @@ export const EDGE = 161, MID = -100; // the map is a square around x 0, z -100
 export class City {
   get city() { return true; }
   constructor(scene) {
-    this.scene = scene; this.build = new Builder(scene); this.rnd = seeded(this.seed); this.boxes = []; this.cells = new Map(); this.meshes = []; this.spots = {}; this.roofs = []; this.towers = []; this.finds = []; this.hay = []; this.movers = []; this.guards = []; this.gems = []; this.stops = [{ z: 0, y: 0 }]; this.t = 0;
+    this.scene = scene; this.build = new Builder(scene); this.rnd = seeded(this.seed); this.boxes = []; this.cells = new Map(); this.decks = new Map(); this.meshes = []; this.spots = {}; this.roofs = []; this.towers = []; this.finds = []; this.hay = []; this.movers = []; this.guards = []; this.gems = []; this.stops = [{ z: 0, y: 0 }]; this.t = 0;
     this.make(); this.meshes.push(...this.build.finish()); this.after?.(); this.update(0);
   }
   keep(m) { this.scene.add(m); this.meshes.push(m); return m; }
@@ -22,14 +22,27 @@ export class City {
     for (let i = Math.floor((x - w / 2 - 1) / CELL); i <= Math.floor((x + w / 2 + 1) / CELL); i++) for (let j = Math.floor((z - d / 2 - 1) / CELL); j <= Math.floor((z + d / 2 + 1) / CELL); j++) { const k = key(i, j), l = this.cells.get(k); l ? l.push(b) : this.cells.set(k, [b]); }
     return b;
   }
+  // A thin floor: you land on it from above and pass it from below, like an awning.
+  shelf(x, z, w, d, top) { const s = { x, z, hx: w / 2, hz: d / 2, top, thin: true }; for (let i = Math.floor((x - s.hx - 1) / CELL); i <= Math.floor((x + s.hx + 1) / CELL); i++) for (let j = Math.floor((z - s.hz - 1) / CELL); j <= Math.floor((z + s.hz + 1) / CELL); j++) { const k = key(i, j), l = this.decks.get(k); l ? l.push(s) : this.decks.set(k, [s]); } }
+  // Everything flat that you can see has to hold you. This finds the awnings, canopies and wide edges
+  // that were only drawn, and makes a thin floor of each.
+  shelves() {
+    let n = 0; for (const [x, z, w, d, top, y] of this.build.tops) {
+      if (top < 1 || w > 60 || d > 60) continue; const a = Math.max(1, Math.ceil((w - .5) / .6)), b = Math.max(1, Math.ceil((d - .5) / .6)); let open = false;
+      for (let i = 0; i <= a && !open; i++) for (let j = 0; j <= b && !open; j++) { const px = x + (i / a - .5) * (w - .5), pz = z + (j / b - .5) * (d - .5), l = this.near(px, pz).filter(q => Math.abs(px - q.x) <= q.hx && Math.abs(pz - q.z) <= q.hz); open = !l.some(q => (q.top > top + .3 && q.y < top) || Math.abs(q.top - top) <= .7); }
+      if (open) { this.shelf(x, z, w, d, top); n++; }
+    }
+    this.build.tops = []; return n;
+  }
   near(x, z) { return this.cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || []; }
 
   /* ---------- Questions ---------- */
   land(x, z) { return Math.abs(x) < this.size && Math.abs(z - MID) < this.size; }
   ground(x, z, y) {
     let best = this.land(x, z) ? 0 : NONE; this.under = null;
-    for (const b of this.near(x, z)) if (b.top <= y + .7 && b.top > best && Math.abs(x - b.x) <= b.hx && Math.abs(z - b.z) <= b.hz) { best = b.top; this.under = b; }
-    for (const m of this.movers) if (m.on && m.top <= y + .7 && m.top > best && Math.abs(x - m.x) <= m.hx && Math.abs(z - m.z) <= m.hz) { best = m.top; this.under = m; }
+    for (const b of this.near(x, z)) if (b.top <= y + .7 && b.top > best && Math.abs(x - b.x) <= b.hx + FOOT && Math.abs(z - b.z) <= b.hz + FOOT) { best = b.top; this.under = b; }
+    for (const b of this.decks.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || []) if (b.top <= y + .2 && b.top > best && Math.abs(x - b.x) <= b.hx + FOOT && Math.abs(z - b.z) <= b.hz + FOOT) { best = b.top; this.under = b; }
+    for (const m of this.movers) if (m.on && m.top <= y + .7 && m.top > best && Math.abs(x - m.x) <= m.hx + FOOT && Math.abs(z - m.z) <= m.hz + FOOT) { best = m.top; this.under = m; }
     return best;
   }
   carry(x, z, y) { if (!this.movers.length || this.ground(x, z, y) === NONE) return null; const m = this.under; return m?.vx !== undefined ? [m.vx, m.vz] : null; }
@@ -41,7 +54,7 @@ export class City {
       this.bumped = b; if (ex < ez) { const s = Math.sign(x - b.x) || 1; x = b.x + s * (b.hx + pad); this.face = [s, 0]; } else { const s = Math.sign(z - b.z) || 1; z = b.z + s * (b.hz + pad); this.face = [0, s]; }
     }
     for (const b of this.movers) { if (!b.on || b.top < y + .5) continue; const ex = b.hx + pad - Math.abs(x - b.x), ez = b.hz + pad - Math.abs(z - b.z); if (ex <= 0 || ez <= 0) continue; if (ex < ez) x = b.x + (Math.sign(x - b.x) || 1) * (b.hx + pad); else z = b.z + (Math.sign(z - b.z) || 1) * (b.hz + pad); }
-    return [clamp(x, -EDGE, EDGE), clamp(z, MID - EDGE, MID + EDGE)];
+    const e = this.size - 1; return [clamp(x, -e, e), clamp(z, MID - e, MID + e)]; // nobody falls off the map
   }
   // The wall next to you, and which way it looks.
   wallBy(x, z, y, reach = .62) {

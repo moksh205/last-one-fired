@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { seeded, clamp, shuffle } from '../core/util.js';
 import { merged, mesh, toy, paint, box, cyl, ball, cap, torus } from './shapes.js';
-import { NONE } from './World.js';
+import { NONE, FOOT } from './World.js';
 
 const COLORS = [['#ff94c4', '#ff7ab2'], ['#5fd0ff', '#3fbcf8'], ['#a593ff', '#8f7bff'], ['#ffdc8f', '#ffcf70'], ['#7ce89b', '#5fdc83'], ['#ffb07a', '#ff9c5c']];
 const INK = '#33245f', TAU = Math.PI * 2;
@@ -235,7 +235,7 @@ export class Course {
   ground(x, z, y) {
     let best = NONE; this.under = null;
     for (const p of this.near(z)) {
-      if (p.off || Math.abs(x - p.x) > p.hx || Math.abs(z - p.z) > p.hz) continue;
+      if (p.off || Math.abs(x - p.x) > p.hx + FOOT || Math.abs(z - p.z) > p.hz + FOOT) continue;
       const t = this.topAt(p, z);
       if (t <= y + .7 && t > best) { best = t; this.under = p; }
     }

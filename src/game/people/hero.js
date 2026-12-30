@@ -31,6 +31,12 @@ function swing(f, c, ix, iz, dt) {
   return [x, y, z];
 }
 
+// Does this jump end on a roof? Then you want to land there, not swing away. far: seconds to look ahead.
+function roofAhead(f, c, grav, far) {
+  const p = f.pos, v = f.vel; let y0 = p.y;
+  for (let t = .06; t <= far; t += .06) { const x = p.x + v.x * t, z = p.z + v.z * t, y = p.y + v.y * t - grav * t * t / 2, g = c.ground(x, z, y0); if (g > 1.5 && y <= g + .05) return true; if (y < .3) return false; if (c.wallAt(x, z, y, 0)) return true; y0 = y; }
+  return false;
+}
 export function cityWalk(f, dt, world, inp) {
   const c = world.course, K = FEEL[c.kind], p = f.pos, v = f.vel, l = Math.hypot(inp.x, inp.z), q = l > 1 ? 1 / l : 1, ix = inp.x * q, iz = inp.z * q, run = K.run * (f.pace || 1) * (f.slow > 0 ? .6 : 1), tap = !!inp.jump && !f.held;
   f.held = !!inp.jump; f.act = ''; f.wr = Math.max(0, f.wr - dt); f.kick.multiplyScalar(Math.exp(-dt * 6)); let y = null, x, z, turn = l > .15 ? Math.atan2(ix, iz) : null;
@@ -42,15 +48,16 @@ export function cityWalk(f, dt, world, inp) {
   } else {
     const w = f.rope || f.wr > .16 || f.crook ? null : c.wallBy(p.x, p.z, p.y), into = w ? -(ix * w.nx + iz * w.nz) : 0;
     if (w && (f.last === 1 || into > .3)) { // on a wall
-      if (tap) { v.set(w.nx * 7.5 + ix * 2, 9.8, w.nz * 7.5 + iz * 2); f.last = 0; f.wr = .3; f.hop = true; turn = Math.atan2(w.nx, w.nz); }
+      if (tap && into <= .3) { v.set(w.nx * 7.5 + ix * 2, 9.8, w.nz * 7.5 + iz * 2); f.last = 0; f.wr = .3; f.hop = true; turn = Math.atan2(w.nx, w.nz); }
       else {
+        if (tap) { v.y = 12.5; f.hop = true; } // Space while you push into the wall: a leap up
         if (f.last !== 1) { v.y = Math.min(15, Math.max(v.y, Math.hypot(v.x, v.z) * .5)); f.last = 1; } f.act = 'crawl';
         const tx = -w.nz, tz = w.nx, side = ix * tx + iz * tz, edge = w.b.top - p.y < 1.15 && into > .25, goal = into > .15 ? into * K.climb : into < -.4 ? -K.climb * .8 : 0; v.y += ((edge ? 7.4 : goal) - v.y) * (1 - Math.exp(-dt * 8));
         v.x = tx * side * K.climb * .6 - w.nx * (edge ? 5 : 1.5); v.z = tz * side * K.climb * .6 - w.nz * (edge ? 5 : 1.5); turn = Math.atan2(-w.nx, -w.nz);
       }
     } else {
       f.last = 0;
-      if (!f.rope && f.held && K.swing && f.wr <= 0 && (tap || v.y < 1.5) && p.y > 1.4) throwCord(f, c, ix, iz);
+      if (!f.rope && f.held && K.swing && f.wr <= 0 && (tap || v.y < 1.5) && p.y > 1.4 && (Math.hypot(v.x, v.z) > run * 1.35 || !roofAhead(f, c, K.grav, tap ? .4 : 1.3))) throwCord(f, c, ix, iz);
       if (f.rope && !f.held) letGo(f);
       if (f.rope) { f.act = 'swing'; [x, y, z] = swing(f, c, ix, iz, dt); turn = Math.atan2(v.x, v.z); }
       else {

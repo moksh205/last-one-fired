@@ -8,14 +8,14 @@ const CORNERS = FACES.map(([x, y, z]) => { const u = [y, z, x], v = [z, x, y]; r
 const SQUARE = 80;
 
 export class Builder {
-  constructor(scene, shadow = true) { this.scene = scene; this.piles = new Map(); this.shadow = shadow; this.meshes = []; }
+  constructor(scene, shadow = true) { this.scene = scene; this.piles = new Map(); this.shadow = shadow; this.meshes = []; this.tops = []; }
   pile(paint, x, z, high = false) {
     const key = [paint.uuid, Math.floor(x / SQUARE), Math.floor(z / SQUARE), high].join(); let p = this.piles.get(key);
     if (!p) this.piles.set(key, (p = { paint, pos: [], nor: [], col: [], idx: [], parts: [] })); return p;
   }
   // A block: middle x and z, bottom y, size and color. open: leave out the bottom, which nobody sees.
   block(paint, x, y, z, w, h, d, color, turn = 0) {
-    const p = this.pile(paint, x, z), c = Math.cos(turn), s = Math.sin(turn); C.set(color);
+    const p = this.pile(paint, x, z), c = Math.cos(turn), s = Math.sin(turn); C.set(color); if (!turn && w >= .8 && d >= .8) this.tops.push([x, z, w, d, y + h, y]); // flat enough to stand on
     CORNERS.forEach((q, f) => {
       if (f === 3 && y < .2) return; const n = FACES[f], at = p.pos.length / 3;
       for (const [a, b, e] of q) { const px = a * w, pz = e * d; p.pos.push(x + px * c + pz * s, y + h / 2 + b * h, z - px * s + pz * c); p.nor.push(n[0] * c + n[2] * s, n[1], n[2] * c - n[0] * s); p.col.push(C.r, C.g, C.b); }

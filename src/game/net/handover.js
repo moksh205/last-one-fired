@@ -55,7 +55,7 @@ export function carryOn(note) {
   for (const s of S.stinks) Object.assign(s, { t: 2, by: null });
   NET.id = S.items.reduce((m, i) => Math.max(m, i.id), NET.id) + 1; NET.ev = [];
   for (const p of world.props) { p.vel.set(0, 0, 0); p.spin.set(0, 0, 0); p.gone = p.gone || p.pos.y < -40; p.loose = !p.gone && p.pos.y !== 0; }
-  for (const t of world.tiles) { t.trap = world.key === 'boss' && t.state === WARN && t.ring > G.ring ? 1 : 0; t.back = t.state >= FALLING && !(G.t > 36) ? G.t + 1 + R() * 5 : 1e9; }
+  for (const t of world.tiles) { t.trap = world.key === 'boss' && t.state === WARN && t.ring > G.ring ? 1 : 0; t.back = t.state >= FALLING && !(G.t > 36) ? G.t + 1 + R() * 5 : 1e9; t.due = t.state === WARN && !t.trap && (G.kind === 'says' || (G.kind !== 'floor' && t.ring < G.ring)) ? .1 + R() * .4 : 0; }
   const q = last?.brawl; if (q) { G.gust = q.gust ? 1.2 : 0; G.laneT = q.lane ? .9 : 0; G.lane = q.lane ? (q.lane === 1 ? -1 : 1) : q.car.on ? Math.round(q.car.z) : null; world.lane.visible = false; }
   if (G.ball) { const b = before?.ball, a = last?.ball; G.ball.last = null; G.ball.vel.set(0, 0, 0); if (a?.live && b?.live && per) G.ball.vel.set(clamp((a.x - b.x) * per, -19, 19), clamp((a.y - b.y) * per, -12, 12), clamp((a.z - b.z) * per, -19, 19)); if (!G.ball.live && !(G.pauseT > 0)) G.pauseT = 1; }
   if (rule.open) { rule.take(n?.open); rule.carry(); } else if (rule.drive) { if (!G.sq) rule.take(n?.open); rule.carry(); }

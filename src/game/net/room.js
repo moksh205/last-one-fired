@@ -171,7 +171,7 @@ function hears(m) {
     Object.assign(NET, { you: m.you, list: m.list.filter(object).slice(0, MAX), place: PLACE_KEYS.includes(m.place) ? m.place : 'auto', kind: safeKind(m.kind), bots: !!m.bots, busy: !!m.live });
     if (NET.live && (!m.live || !(myRow()?.s >= 0))) { NET.live = false; stopWatching(); stand(); } drawRoom();
   } else if (m.t === 'start' && (Object.hasOwn(PLACES, m.place) || isScene(m.place)) && Object.hasOwn(RULES, m.kind) && Array.isArray(m.seats) && m.seats.length === 8 && Number.isInteger(m.seat) && m.seat >= 0 && m.seat < 8 && (m.seats[m.seat] || m.cup)) {
-    Object.assign(NET, { live: true, round: m.r, note: null, n: 0 }); startWatching(); if (NET.guest) NET.guest.limit = 7000;
+    Object.assign(NET, { live: true, round: m.r, note: null }); startWatching(); // NET.n goes on counting: the host remembers it, and would drop every button with a lower number if (NET.guest) NET.guest.limit = 7000;
     const cup = object(m.cup) && Array.isArray(m.cup.keep) && Array.isArray(m.cup.kinds) && Array.isArray(m.cup.seats) ? { n: clamp(m.cup.n | 0, 1, 3), kinds: m.cup.kinds.map(k => (Object.hasOwn(RULES, k) ? k : 'brawl')), keep: m.cup.keep.map(k => k | 0), out: outOf(m.cup.out), seats: m.cup.seats.slice(0, 8).map(s => (object(s) ? s : null)) } : null;
     begin({ kind: m.kind, place: m.place, seed: m.seed >>> 0, seats: m.seats.map(s => (object(s) ? s : null)), mine: m.seat, cup, remote: true }); RULES[m.kind].take?.(object(m.open) ? m.open : null); onStage();
   } else if (!NET.live || m.r !== NET.round) return;

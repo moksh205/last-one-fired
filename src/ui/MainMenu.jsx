@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useUi } from '../game/core/store.js';
+import { newer } from '../game/core/fresh.js';
 import { TITLES, progress } from '../game/core/save.js';
 import { daily, didDaily } from '../game/match.js';
 import { play, openShop, openJoin, openName, openSheet, click } from '../game/index.js';
@@ -10,6 +12,8 @@ import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
 
 export default function MainMenu() {
   const save = useUi(s => s.save), T = THEMES[useUi(s => s.theme)], p = progress(save.xp), done = didDaily();
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => { let on = true; const look = () => { if (!document.hidden) newer().then(n => on && n && setFresh(true)); }; look(); const t = setInterval(look, 60000); document.addEventListener('visibilitychange', look); return () => { on = false; clearInterval(t); document.removeEventListener('visibilitychange', look); }; }, []);
   const list = missions(), ready = list.filter(q => q.have >= q.goal).length + (done ? 1 : 0);
   return (
     <div className="scr" id="menu">
@@ -30,7 +34,7 @@ export default function MainMenu() {
         <button className="b pink" id="friends" onClick={() => { click(); openJoin(); }}>Play with friends</button>
         <button className="b yel huge" id="play" onClick={play}>{T ? T.play : 'PLAY'}</button>
       </div>
-      <span className="ver">Version {VERSION}</span>
+      {fresh ? <button className="ver b yel" id="update" onClick={() => location.reload()}>New version! Tap to update</button> : <span className="ver">Version {VERSION}</span>}
     </div>
   );
 }
