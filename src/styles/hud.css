@@ -37,6 +37,13 @@
 .call{width:min(22rem,calc(40*var(--vw)));display:grid;gap:.4rem;text-align:center}.call .d{font-size:1.7rem;display:flex;gap:.6rem;align-items:center;justify-content:center;white-space:nowrap}.call .d i{width:1.6rem;height:1.6rem;border-radius:.45rem;border:.18rem solid var(--ink)}.call .bar i{transition:width .12s linear}
 .small{padding:.5rem 1.1rem .6rem;white-space:nowrap}.small .d{font-size:1.3rem}
 .score{display:flex;align-items:center;gap:.5rem}.score b{min-width:4rem;height:3.6rem;display:grid;place-items:center;align-content:center;color:#fff;border:.2rem solid var(--ink);border-radius:1.1rem;font-size:2.2rem;-webkit-text-stroke:.3rem var(--ink);paint-order:stroke fill}.score b small{font:800 max(11px,.75rem)/1 Nunito,sans-serif;-webkit-text-stroke:0;color:#fff}.score .card{font-size:1.4rem;padding:.6rem .9rem}
+.filing-score.topl{display:grid;grid-template-columns:repeat(2,minmax(1.6rem,1fr));gap:.3rem .65rem;text-align:center}
+.filing-score div{display:grid;justify-items:center}.filing-score .d{margin:0}.filing-cut{grid-column:1/-1}
+.goal.filing-goal{width:min(19rem,48*var(--vw));display:grid;gap:.22rem;padding:.42rem .65rem;text-align:center;border-color:#84f0db;color:#fff;background:#1e2349f2}
+.filing-goal>div{display:flex;align-items:center;gap:.35rem;text-align:left;color:#a7fae8}.filing-goal svg{width:1.3rem;height:1.3rem;flex:none}.filing-goal .d{margin-left:auto;font-size:1.35rem;color:#fff;font-variant-numeric:tabular-nums}
+.filing-goal strong{font-size:max(12px,.92rem);line-height:1.12}.filing-goal small{font-size:max(11px,.76rem);color:#cfdbf8}
+.goal.filing-goal.rush{border-color:#ffe28d}.filing-goal.rush>div{color:#ffe28d}
+.tiny .filing-goal{width:min(16rem,43*var(--vw))}.tiny .filing-goal>div b{font-size:.86rem}.tall .filing-goal{width:min(19rem,88*var(--vw))}
 
 #tip:not(.on){visibility:hidden}#tip{position:absolute;left:var(--sl);top:calc(var(--st) + 6.4rem);background:var(--yel);border:.2rem solid var(--ink);padding:.7rem 1rem;border-radius:1.1rem;transform:translateX(-130%);transition:transform .5s,visibility .5s;max-width:18rem}#tip.on{transform:none}#tip b{background:#fff;border-radius:.4rem;padding:.05rem .45rem}#tip p{margin:.3rem 0}
 
@@ -60,6 +67,7 @@
 #bDive::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#2a1a5e99 calc(var(--cd,0)*360deg),#0000 0)}.tb.on{transform:scale(.93)}
 .touch .botm{bottom:auto;top:var(--st);width:min(15rem,calc(34*var(--vw)));padding:.35rem .7rem .5rem}.touch .botm div{margin-bottom:.15rem;font-size:max(12px,.9rem)}.touch .botm .d{font-size:1.1rem}.touch .botm .st{display:none}.touch .botm .bar{height:.95rem}.touch #tip{display:none}
 .touch .tiny #bHit{width:6.8rem;height:6.8rem;bottom:calc(var(--sb) + 3.4rem)}.touch .tiny #bDive{right:calc(var(--sr) + 7.4rem);width:5.6rem;height:5.6rem}
+.touch-tip,.touch .keyboard-tip{display:none}.touch #tip{display:block;width:min(13rem,34*var(--vw));font-size:max(12px,.86rem);padding:.35rem .5rem}.touch .touch-tip{display:block}
 .tall .goal{top:calc(var(--st) + 5.6rem)}.tall .track,.tall .call{width:calc(80*var(--vw))}
 
 /* After you are out: who you watch. And news about the room, like a host who left. */

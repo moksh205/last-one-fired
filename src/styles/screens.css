@@ -59,3 +59,141 @@ button.day{text-align:left}.day em{font:400 1.15rem/1 "Lilita One",Impact,sans-s
 /* Short screens: less on the main screen, and the options in two columns */
 .short .scr>div{gap:.45rem}.short .career,.short .day small,.short .badge .r small{display:none}.short .logo{margin:0 0 0 .2rem}.short .logo h1{font-size:2.3rem}.short .logo h1 b{font-size:3rem}.short .badge{padding:.4rem .7rem .55rem}.short .day{padding:.4rem .7rem}
 .short #settings .sheet,.short #stop .sheet{width:min(46rem,100%);grid-template-columns:1fr 1fr;align-items:center;gap:.5rem .9rem}.short #settings :is(h2,.hint),.short #stop :is(h2,p,#resume){grid-column:1/-1}.short :is(#settings,#stop) .opt{grid-template-columns:4.6rem 1fr;gap:.4rem}.short :is(#settings,#stop) h2{font-size:1.8rem}.short .hint{margin-top:0}
+
+/* The wardrobe scrolls independently of the live 3D preview. */
+#shop .store { height: min(100%, 38rem); min-height: 0; gap: .45rem; }
+#shop .store > :not(#goods) { flex: none; }
+#goods {
+  flex: 1 1 0;
+  min-height: 0;
+  align-content: start;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--pur) var(--soft);
+  scroll-padding-block: .4rem;
+  padding: .4rem;
+}
+#goods.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr)); }
+.wardrobe-filter, .wardrobe-details { display: flex; align-items: center; gap: .45rem; }
+.wardrobe-filter input {
+  flex: 1;
+  width: 100%;
+  min-height: 44px;
+  padding: .25rem .65rem;
+  border: .14rem solid var(--mut);
+  border-radius: .8rem;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  user-select: text;
+  touch-action: manipulation;
+}
+.wardrobe-filter .b, .wardrobe-details .b { font-size: 1.05rem; padding-inline: .65rem; }
+.wardrobe-details #about { display: block; flex: 1; line-height: 1.15; font-size: max(12px, .82rem); }
+.wardrobe-details #buy { width: auto; font-size: 1.05rem; }
+.wardrobe-empty { grid-column: 1/-1; text-align: center; padding-block: 1rem; }
+.tall #shop .store { height: min(72%, 36rem); max-height: 72%; }
+.tall #turn { top: auto; bottom: calc(72% + .55rem); }
+.short #shop .store { padding: .55rem .7rem .65rem; }
+.short #shop .store h2 { font-size: 1.45rem; }
+.tiny #shop .store h2 { font-size: 1.2rem; }
+.tiny #shop .wardrobe-details #about { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Frame the lobby preview and group the three ways into a game. */
+#menu {
+  isolation: isolate;
+  --edge: clamp(.85rem, 3vw, 2.8rem);
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: .7rem;
+  padding-inline: max(var(--sl), var(--edge)) max(var(--sr), var(--edge));
+  padding-block: max(var(--st), 1rem) max(var(--sb), 1rem);
+}
+#menu > .logo{grid-area:1 / 1;align-self:start}
+#menu > .tops{grid-area:1 / 3;flex-direction:row;align-self:start}
+#menu > .launch{grid-area:2 / 3;align-self:end;pointer-events:auto}
+#menu > .menu-profile{grid-area:2 / 1;justify-content:space-between}
+.home-actions{display:grid;gap:.5rem}
+.home-actions .b{font-size:1.1rem;padding-inline:.45rem}
+#menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #1510327d, transparent 38% 58%, #15103275),
+              linear-gradient(0deg, #15103263, transparent 28%);
+}
+#menu .launch {
+  display: grid;
+  gap: .55rem;
+  padding: .55rem;
+  border-radius: 1.5rem;
+  box-shadow: 0 .35rem 0 #180e40a0, 0 .9rem 2.8rem #170e4660;
+}
+#menu .launch .mode { padding: .32rem .48rem .52rem .32rem; }
+#menu .launch .mode .shot { aspect-ratio: 2.65; }
+#menu .launch .mode .txt { padding-left: .15rem; }
+.mode-action {
+  color: var(--ink);
+  font: 800 max(11px, .65rem)/1.2 Nunito, system-ui, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#menu #friends { font-size: 1.2rem; }
+#menu #play { font-size: 2rem; }
+#modes h3 { font-size: max(13px, .9rem); margin: .28rem 0 0; display: block; }
+#modes .mode.art small { display: block; }
+#modes .mode:focus-visible { outline-offset: .06rem; position: relative; z-index: 1; }
+.shift-card { padding: .45rem .65rem .45rem .45rem; }
+.shift-card .shot { width: clamp(5rem, 22%, 10rem); aspect-ratio: 1.7; border-radius: .75rem; }
+.shift-card .shot i { color: #fff; }
+.shift-card.on { box-shadow: inset 0 0 0 .17rem #fff, 0 .22rem 0 var(--ink); }
+.shift-lineup { display: flex; flex-wrap: wrap; gap: .3rem; padding-top: .25rem; }
+.shift-lineup span { background: #23134c; color: #fff; border-radius: .45rem; padding: .25rem .45rem; font-size: max(12px, .78rem); }
+.daily-challenge { display: grid; gap: .55rem; padding: .65rem; border-radius: 1rem; background: var(--soft); text-align: left; }
+.daily-challenge .shot { aspect-ratio: 3.6; border-radius: .7rem; color: #fff; }
+.daily-challenge h3 { margin: 0; font-size: 1.15rem; }
+.daily-reward { background: #ffe185; color: #302a1f; border-radius: .55rem; padding: .25rem .45rem; font-size: max(12px, .8rem); white-space: nowrap; }
+.daily-reward.earned { background: #a9f3c0; }
+.tiny .daily-challenge .shot { display: none; }
+#app .launch .mode small, #app #room .mode small { overflow-wrap: anywhere; }
+[role=dialog][tabindex="-1"]:focus { outline: none; }
+#net [role=status]:empty { display: none; }
+
+.tall #menu, .tall #room, .tiny #room {
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.side.tiny #room { touch-action: pan-x pan-y; }
+.tall #menu{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(7rem,1fr) auto auto;row-gap:.65rem;
+  padding-inline:max(var(--sl), .9rem) max(var(--sr), .9rem);
+}
+.tall #menu > .tops{grid-area:1 / 1;position:static;margin:0}
+.tall #menu > .logo{grid-area:2 / 1;margin:.2rem 0;justify-self:center;text-align:center}
+.tall #menu > .logo h1{display:block;font-size:clamp(2rem,8.3vw,3.25rem)}
+.tall #menu > .logo h1 b{display:inline;font-size:inherit}
+.tall #menu > .launch{grid-area:3 / 1}
+.tall #menu > .menu-profile{grid-area:4 / 1;gap:.5rem}
+.tall #menu .tops .coin{display:inline-flex;margin-right:auto}
+.tall #menu #update{grid-area:5 / 1;position:static;display:block;justify-self:center;transform:none}
+.tall #menu .home-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tall #menu .badge{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.2rem .55rem}
+.tall #menu .badge .bar{grid-column:1/-1;height:.62rem}
+.tall #menu .name{font-size:1rem;min-height:44px}
+.tall #menu .name b{font-size:1.14rem}
+.tall #menu .home-actions .b{white-space:normal;font-size:max(12px,.93rem)}
+.tall #menu .launch .mode .shot,
+.short #menu .launch .mode .shot,
+.tiny #menu .launch .mode .shot { aspect-ratio: 1.35; }
+.tiny #menu .launch { gap: .4rem; padding: .4rem; }
+.tiny #menu #play { font-size: 1.65rem; }
+#install .offline-status{padding:.5rem .65rem;background:var(--soft);border-radius:.75rem;color:var(--ink)}
+#install .offline-status.ready{background:#c9f7d7}
+.tiny #menu .home-actions{gap:.28rem}
+.tiny #menu .home-actions .b{min-height:40px}
+@media (prefers-reduced-motion: reduce) {
+  .bar i, .b { transition: none; }
+  #wipe, #back { display: none; }
+}

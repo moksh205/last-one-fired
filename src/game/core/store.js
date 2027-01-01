@@ -6,13 +6,14 @@ let state = {
   join: null, // the "Play with friends" box: { msg, wait, code } or null
   theme: '', wipe: 0, rewind: 0, // the world you are in (see theme.js), and two moments that play an effect
   relay: '', // on, off or bad: can friends join from another internet?
+  online: true, offlineStatus: 'unavailable', installed: false, installPrompt: false, updateReady: false,
   view: { w: 0, h: 0, side: false, tall: false, short: false, tiny: false },
   save: null, // copy of the saved progress
   hud: { kind: 'brawl', left: 8, faces: [], weapon: 'Fists', ammo: 'no weapon', spec: '', primary: 'hit', stress: true, online: false },
   info: null, // numbers that change during a round: rank, timer, score, color call
   sheet: '', fps: 0, big: null, where: null, feed: [], tip: '',
   room: { role: '', code: '', list: [], you: 0, place: 'auto', kind: 'brawl', bots: true, split: false, busy: false },
-  end: null, ask: null, board: null,
+  end: null, board: null,
   map: false, talk: null, won: null, // open cities: the big map, somebody who talks to you, a mission you finished
   shop: false, kill: null, from: null, board2: false, // Shift Wars: the shop, who you beat, where a shot came from, the score list
   turned: false, // the camera looks another way than usual

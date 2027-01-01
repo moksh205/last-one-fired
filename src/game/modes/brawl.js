@@ -11,6 +11,7 @@ import { GUNS } from '../people/characters.js';
 import { fired } from '../match.js';
 
 const DROPS = [[21, 26], [42, 46], [60, 64], [76, 80]];
+const FINAL_DROPS = [[9, 13], [20, 24], [31, 35], [42, 46]];
 const SPOTS = [[1.2, 7.4], [-10.5, 6.8], [10.5, 6.8], [-11, -1.2], [11, -1.4], [-10.5, -7], [10.5, -7], [-1.2, -7.6]];
 
 export const brawl = {
@@ -25,11 +26,11 @@ export const brawl = {
     G.t += here3() ? dt * 1.35 : dt; // the floor goes faster for a few people
     G.spawnT -= dt; hazard(dt);
     if (G.spawnT <= 0) { G.spawnT = 2.6; if (S.items.length < 7) addItem(pick(['stapler', 'keyboard', 'keyboard', 'chair', 'chair', 'lunch', 'coffee', 'coffee', 'mop', 'mop', ...(NET.live || G.cup ? Object.keys(GUNS) : [...save.guns, ...save.guns])])); }
-    const d = DROPS[G.ring];
+    const final = G.cup?.n === 3, d = (final ? FINAL_DROPS : DROPS)[G.ring];
     if (d) {
       if (!G.warned && G.t > d[0]) { G.warned = true; world.warnRing(G.ring); snd('alarm'); big(['BUDGET CUTS!', 'DOWNSIZING!', 'MORE CUTS!', 'FINAL CUTS!'][G.ring], 'warn'); const f = pick(living().filter(q => q !== S.me)); if (f) say(f, pick(LINES.edge)); }
       if (G.t > d[1]) { world.dropRing(G.ring); G.ring++; G.warned = false; snd('rumble'); shake(.7); }
-    } else if (G.t > 88 && (G.spare -= dt) <= 0) {
+    } else if (G.t > (final ? 52 : 88) && (G.spare -= dt) <= 0) {
       G.spare = 1.7; world.tiles.filter(t => t.state === WARN && t.t > 1.2).forEach(t => world.dropTile(t));
       const s = world.tiles.filter(t => t.state === SOLID).sort((a, b) => Math.hypot(b.x, b.z) - Math.hypot(a.x, a.z));
       if (s.length > 1) { const t = s[(R() * Math.min(4, s.length)) | 0]; t.state = WARN; t.t = 0; }

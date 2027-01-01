@@ -6,7 +6,7 @@ import { Peer } from 'peerjs';
 import { newCode, cleanName } from './text.js';
 import { SERVERS } from './relay.js';
 
-export const VERSION = 18, MAX = 8;
+export const VERSION = 20, MAX = 8;
 export const lineOf = code => 'last-one-fired-v5-' + code; // where you reach the host of a room
 const options = () => ({ debug: 0, config: { iceServers: SERVERS, sdpSemantics: 'unified-plan' }, ...(window.__lofPeer || {}) }); // __lofPeer: a test server
 // Keeps the line to the room service open, so friends can always find you.

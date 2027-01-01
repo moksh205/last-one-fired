@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { audio, sfx } from './core/audio.js';
 import { G, S, NET, human, seat, living, here } from './core/state.js';
-import { save, store, level, myHat, progress, TITLES, HATS_BY_LEVEL, EASY, BRUTAL } from './core/save.js';
+import { save, store, myHat, progress, HATS_BY_LEVEL, EASY, BRUTAL } from './core/save.js';
 import { setUi, getUi } from './core/store.js';
-import { world, bits, scene, goFull, touch } from './core/stage3d.js';
+import { world, bits, scene, touch } from './core/stage3d.js';
 import { PLACES } from './world/places.js';
 import { merged, paint, cyl } from './world/shapes.js';
 import { R, pick, clamp, ord, shuffle } from './core/util.js';
@@ -15,12 +15,13 @@ import { newBots, dress, colorOf, shortName } from './people/looks.js';
 import { DAILY, dayNo } from './people/characters.js';
 import { RULES, MODES } from './modes/index.js';
 import { track, collect } from './missions.js';
-import { input, look } from './core/input.js';
+import { input, look, resetInput } from './core/input.js';
 import { straight } from './core/orbit.js';
 import * as room from './net/room.js';
 import { setTheme, theme, words } from './core/theme.js';
 import { isScene } from './world/scenes.js';
 import { spin, turnSpin } from './core/spin.js';
+import { todayShift } from './shifts.js';
 
 const podium = new THREE.Mesh(merged([[cyl(1.5, 1.5, .02, 44), '#ffffff', [0, .015, 0]], [cyl(1.3, 1.3, .02, 44), '#ffc61a', [0, .028, 0]], [cyl(1.02, 1.02, .02, 44), '#ff4f9a', [0, .041, 0]]]), paint);
 podium.position.set(0, 0, 2); podium.receiveShadow = true; scene.add(podium);
@@ -36,8 +37,9 @@ const known = key => Object.hasOwn(PLACES, key) || isScene(key);
 export function newLook() { if (setTheme(RULES[wishKind()]?.theme) && (G.state === 'menu' || G.state === 'shop')) standBy(G.state); }
 
 function clean(state) {
+  resetInput();
   RULES[G.kind].clean?.();
-  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, hold: 0, begged: false, saved: false, settled: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
+  Object.assign(G, { state, t: 0, ct: 0, clock: 2.9, wait: 0, won: false, frozen: false, hold: 0, saved: false, settled: false, stop: 0, lastBeep: 9, lastTick: 0, ending: '', ball: null, says: null, gust: 0, lane: null, laneT: 0, ring: 0, limit: 0, finished: 0, score: null });
   G.stat = { by: {}, used: new Set(), coffee: 0 };
   clearThings(); clearLabels(); NET.ev = []; audio.tempo(1);
 }
@@ -72,23 +74,32 @@ export function begin({ kind, place, seed, seats, mine = 0, cup = null, remote =
   const rule = RULES[kind], spots = (rule.setup(), rule.spots()); let n = 0;
   for (const f of here()) { const [x, z, yaw, y = 0] = spots[n++]; f.spawn(x, z, yaw ?? Math.atan2(-x, -z), y); }
   rule.frame?.(0);
-  hud({ kind, primary: rule.primary, kick: !!rule.kick, stress: rule.stress === true, fpp: !!rule.fpp, spec: '', online: !!NET.role, stage: cup ? cup.n : 0 }); setUi({ feed: [], info: null, end: null, ask: null, board: null }); roster(); hudWeapon();
+  hud({ kind, primary: rule.primary, kick: !!rule.kick, stress: rule.stress === true, fpp: !!rule.fpp, spec: '', online: !!NET.role, stage: cup ? cup.n : 0, advance: cup && cup.n < 3 ? cup.keep[cup.n - 1] : 0 }); setUi({ feed: [], info: null, end: null, board: null }); roster(); hudWeapon();
   look.yaw = S.me.yaw; look.pitch = 0; straight();
 }
 
 /* ---------- Starting a round ---------- */
 export const wishKind = () => (NET.role ? NET.kind : save.kind);
-export function startRound() {
-  audio.start(); audio.set(save.sound); sfx.click(); goFull();
+export function startRound({ assignment = false } = {}) {
+  const ui = getUi();
+  if (!['menu', 'room', 'end'].includes(ui.screen) || ui.join || ui.naming || ui.modes || NET.role === 'guest') return;
+  if (assignment ? NET.role || ui.screen !== 'menu' || ui.sheet !== 'missions' : ui.sheet) return;
+  if (NET.role === 'host' && !NET.bots && !RULES[NET.kind]?.open && NET.host.guests.length === 0) return;
+  const retry = !NET.role && ui.screen === 'end' ? ui.end : null;
+  const wish = assignment ? daily().kind : retry?.kind || wishKind();
+  G.assignment = assignment || !!retry?.assignment;
+  if (assignment) setUi({ sheet: '' });
+  audio.start(); audio.set(save.sound); sfx.click();
   const people = NET.role ? room.players() : null, seats = Array(8).fill(null), bots = newBots(8);
   if (people) { NET.round = (NET.round % 250) + 1; people.forEach((q, i) => { q.seat = i; seats[i] = { o: q.outfit, h: q.hat, n: q.name, k: q.k }; }); } else seats[0] = { o: save.outfit, h: myHat(), k: 0 };
   if (!people || NET.bots) seats.forEach((s, i) => { if (!s) seats[i] = bots[i]; });
-  const total = seats.filter(Boolean).length, wish = wishKind(); RULES[wish]?.teams?.(seats);
+  const total = seats.filter(Boolean).length; RULES[wish]?.teams?.(seats);
   if (RULES[wish]?.open) return stage(wish, seats.map((s, i) => (s && s.b === undefined ? s : { b: i, c: 1 })), null); // empty seats are kept for robbers
   if (wish !== 'cup') return stage(wish, seats, null);
   // Full Shift: a race, then a survival round, then the final fight.
-  const keep = total <= 2 ? [2, 2] : [Math.max(2, Math.ceil(total * .62)), 0]; if (!keep[1]) keep[1] = Math.max(2, Math.ceil(keep[0] * .6));
-  stage('race', seats, { n: 1, kinds: ['race', pick(['says', 'floor']), 'brawl'], keep, out: {}, seats });
+  const firstCut = Math.ceil(total / 2), keep = [firstCut, Math.min(2, firstCut)];
+  const kinds = retry?.lineup || todayShift().kinds;
+  stage(kinds[0], seats, { n: 1, kinds, keep, out: {}, seats });
 }
 function stage(kind, seats, cup) {
   if (NET.role) NET.live = true;
@@ -98,7 +109,14 @@ function stage(kind, seats, cup) {
 }
 export function onStage() {
   G.paused = false; const rule = RULES[G.kind], cup = G.cup;
-  setUi({ screen: 'hud', stop: false, where: { text: rule.open ? MODES[G.kind].name : cup ? `Round ${cup.n} of 3. ${MODES[G.kind].name}` : `${MODES[G.kind].name}. ${G.kind === 'brawl' ? world.place.danger : MODES[G.kind].text}`, id: Math.random() } });
+  const mode = MODES[G.kind];
+  const briefing = !cup ? rule.briefing || `${mode.name}. ${G.kind === 'brawl' ? world.place.danger : mode.text}` : [
+    cup.keep[0] === 1 ? 'Qualifier. Be the first across the finish line.' : `Qualifier. Cross the finish line before the ${cup.keep[0]} spots fill.`,
+    G.kind === 'inbox' ? `Semifinal. The top ${cup.keep[1]} scorers qualify. File at least once.`
+      : G.kind === 'says' ? 'Semifinal. Fewer safe squares and less time to move.' : 'Semifinal. Tiles drop faster and stop coming back sooner.',
+    'Final. The arena shrinks sooner. Last one standing wins.'
+  ][cup.n - 1];
+  setUi({ screen: 'hud', stop: false, where: { text: rule.open ? mode.name : briefing, id: Math.random() } });
   if (!save.seen.includes(G.kind)) { save.seen = [...save.seen, G.kind]; store(); setUi({ tip: G.kind }); clearTimeout(onStage.t); onStage.t = setTimeout(() => setUi({ tip: '' }), 9000); } else setUi({ tip: '' });
   if (touch && !rule.fpp && !save.seen.includes('see:turn')) { save.seen = [...save.seen, 'see:turn']; store(); setTimeout(() => { if (G.state === 'play') setUi({ where: { text: 'Drag on the right side to look around.', id: Math.random() } }); }, 7000); }
   return rule;
@@ -107,7 +125,7 @@ export function onStage() {
 export function reseat(i, s) {
   const f = S.all[i]; NET.seats[i] = s; if (RULES[G.kind].drive) { RULES[G.kind].reseat(f, s); roster(); return f; } dress(f, s, false); Object.assign(f, { team: f.crook ? 9 : 8, weak: f.crook ? 3.7 : 1.5, pace: 1, ko: 0, role: '', boss: false }); if (f.crook) gone(f); roster(); return f;
 }
-export function openMenu() { G.paused = false; standBy('menu'); setUi({ screen: 'menu', stop: false, end: null, ask: null, board: null }); }
+export function openMenu() { G.paused = false; standBy('menu'); setUi({ screen: 'menu', stop: false, end: null, board: null }); }
 
 /* ---------- Falling ---------- */
 export const keepCount = () => (G.cup && G.cup.n < 3 ? G.cup.keep[G.cup.n - 1] : 1);
@@ -117,7 +135,7 @@ export function fired(f) {
   f.place = living().length; const by = f.lastHitT < 6 && f.lastHit !== f ? f.lastHit : null, c = f.centre;
   hold(f, null); f.leave(); f.burnt = false; snd('fired', [f], 1, .4); snd('chute', null, .6); boom('paper', c.x, 1, c.z);
   if (by) { by.kills++; if (by === S.me) { save.fired = (save.fired || 0) + 1; track('fire'); } if (by === S.me) G.stat.by[f.lastKind] = (G.stat.by[f.lastKind] || 0) + 1; }
-  stamp(f, 'FIRED!', 'red', c.setY(1)); if (R() < .6) setTimeout(() => say(f, pick(LINES.fired)), 350);
+  stamp(f, 'OUT!', 'red', c.setY(1)); if (R() < .6) setTimeout(() => say(f, pick(LINES.fired)), 350);
   firedNews(by, f); emit('f', by ? seat(by) : -1, seat(f), f.place); settle();
 }
 // Drops someone back in from the sky, keeping their score.
@@ -131,26 +149,40 @@ export function over(won, ending = '') {
 export function settle() {
   if (G.state !== 'play' || !RULES[G.kind].survive) return;
   const live = living(), people = live.filter(human), keep = keepCount();
-  if (live.length <= keep) { G.settled = true; for (const f of live) { if (keep === 1) f.place = 1; f.cheer = 2; } if (live[0]) say(live[0], keep === 1 ? 'I keep my job!' : 'Still employed!'); over(live.includes(S.me)); }
+  if (live.length <= keep) { G.settled = true; for (const f of live) { if (keep === 1) f.place = 1; f.cheer = 2; } if (live[0]) say(live[0], keep === 1 ? 'I won!' : 'Made the cut!'); over(live.includes(S.me)); }
   else if (!people.length) over(false); else if (live.length === 2) beat(1.35);
 }
 
 /* ---------- The end of a stage ---------- */
 function stageDone() {
   const rule = RULES[G.kind], cup = G.cup; G.frozen = true; rule.rank?.();
-  if (!NET.role && !cup && G.kind === 'brawl' && !G.won && !G.begged && living().length) { G.state = 'done'; const p = ord(S.me.place); return setUi({ screen: 'ask', ask: { place: `You finished ${p} of 8`, line: pick(['Your boss is still in the elevator. Run!', 'Cry a little. It might work.', 'Say you forgot your lunch upstairs.', 'Tell them your plant needs you.']) } }); }
   if (!cup || cup.n === 3) return finish();
-  const stays = f => (rule.through ? rule.through(f) : f.alive); for (const f of here()) if (!stays(f)) cup.out[seat(f)] = f.place;
-  const left = here().filter(stays); if (!left.some(human) || (!NET.role && !stays(S.me))) return finish();
-  const next = cup.kinds[cup.n], rows = here().map(f => ({ s: seat(f), n: f === S.me && NET.role ? NET.self.name : shortName(f), c: colorOf(f), p: f.place || 1, in: stays(f) })).sort((a, b) => b.in - a.in || a.p - b.p);
-  G.state = 'board'; G.wait = 4.6; showBoard({ n: cup.n, next, rows }); room.tellBoard({ n: cup.n, next, rows });
+  const stays = f => (rule.through ? rule.through(f) : f.alive);
+  const left = here().filter(stays);
+  for (const f of here()) if (!stays(f)) cup.out[seat(f)] = f.place;
+  if (left.length === 1) {
+    left[0].place = 1;
+    G.ending = 'Only one player qualified.';
+    return finish();
+  }
+  if (!left.some(human) || (!NET.role && !stays(S.me))) return finish();
+  const nextRound = nextCupRound(cup, left.length), next = cup.kinds[nextRound - 1], rows = here().map(f => ({ s: seat(f), n: f === S.me && NET.role ? NET.self.name : shortName(f), c: colorOf(f), p: f.place || 1, in: stays(f) })).sort((a, b) => b.in - a.in || a.p - b.p);
+  G.state = 'board'; G.wait = 4.6; showBoard({ n: cup.n, next, nextRound, rows }); room.tellBoard({ n: cup.n, next, nextRound, rows });
 }
 export function showBoard(b) {
   const mine = b.rows.find(q => q.s === seat(S.me)); G.state = 'board';
-  setUi({ screen: 'board', stop: false, board: { ...b, me: seat(S.me), title: !mine ? `Round ${b.n} is over` : mine.in ? 'You made it!' : 'You’re fired', good: !mine || mine.in } }); if (mine?.in) sfx.win();
+  setUi({ screen: 'board', stop: false, board: { ...b, me: seat(S.me), title: !mine ? `Round ${b.n} is over` : mine.in ? 'You qualified!' : 'Eliminated', good: !mine || mine.in } }); if (mine?.in) sfx.win();
 }
+const nextCupRound = (cup, count) => cup.n === 1 && count > cup.keep[1] ? 2 : 3;
 function nextStage() {
-  const cup = { ...G.cup, n: G.cup.n + 1 }, seats = cup.seats.map((s, i) => (i in cup.out ? null : s)); stage(cup.kinds[cup.n - 1], seats, cup);
+  const seats = G.cup.seats.map((s, i) => i in G.cup.out ? null : s);
+  const count = seats.filter(Boolean).length;
+  if (count <= 1) {
+    if (count === 1) S.all[seats.findIndex(Boolean)].place = 1;
+    return finish();
+  }
+  const cup = { ...G.cup, n: nextCupRound(G.cup, count) };
+  stage(cup.kinds[cup.n - 1], seats, cup);
 }
 function finish() {
   G.state = 'done'; const cup = G.cup, me = seat(S.me); if (cup) for (const f of S.all) if (seat(f) in cup.out) f.place = cup.out[seat(f)];
@@ -161,25 +193,26 @@ const PTS = [0, 100, 65, 50, 40, 30, 22, 16, 10], PAY = [0, 40, 25, 18, 14, 10, 
 export const daily = () => DAILY[dayNo() % DAILY.length], didDaily = () => save.dayDone === dayNo();
 // rows: everybody in the room, after an online round.
 export function results({ won, place, total, ending = '', rows = null }) {
-  const cup = G.cup, quest = !!RULES[G.kind].trail, T = words(), team = (G.kind === 'ball' || MODES[G.kind]?.team) && !cup, duel = !!MODES[G.kind]?.team, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : quest ? 1.2 : duel ? 2.6 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = save.xp, oldLevel = level();
-  const pts = Math.round((PTS[place] || 10) * size * worth), extra = duel ? 6 : team ? 20 : quest ? 2 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * (quest ? 1 : duel ? 2 : 5);
+  const cup = G.cup, quest = !!RULES[G.kind].trail, filing = G.kind === 'inbox', T = words(), team = (G.kind === 'ball' || MODES[G.kind]?.team) && !cup, duel = !!MODES[G.kind]?.team, kills = S.me.kills | 0, size = rows ? Math.max(.3, total / 8) : 1, worth = cup ? 1.8 : quest ? 1.2 : duel ? 2.6 : ['brawl', 'shoot', 'duck'].includes(G.kind) ? 1 : .85, before = progress(save.xp);
+  const pts = Math.round((PTS[place] || 10) * size * worth), extra = duel ? 6 : team ? 20 : quest ? 2 : filing ? 7 : 12, gain = pts + kills * extra; let coins = Math.round((PAY[place] || 5) * size * worth) + kills * (quest ? 1 : duel || filing ? 2 : 5);
   save.xp += gain; save.rounds++; if (won) save.wins++;
   if (!rows) save.skill = clamp(save.skill + (won ? .06 : place > 5 ? -.04 : place < 4 && !team ? .015 : 0), EASY, BRUTAL);
   const did = !rows && !didDaily() && daily().ok({ ...G.stat, kills, place, kind: cup ? 'cup' : G.kind, cup: cup?.n || 0 });
   if (did) { coins += 50; save.streak = save.dayDone === dayNo() - 1 ? save.streak + 1 : 1; save.dayDone = dayNo(); setTimeout(sfx.coin, 500); }
-  save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > oldLevel, best = rows?.find(q => q.p === 1);
-  if (up) { save.hat = now.level; sfx.win(); }
+  save.coins += coins; track('round', { kind: cup ? 'cup' : G.kind, won, place }); const extraCoins = collect(), now = progress(save.xp), up = now.level > before.level;
+  if (up) sfx.win();
   store();
-  const again = { brawl: 'You keep your job!', race: 'First to clock out!', says: 'The boss likes you!', floor: 'Last one standing!', ball: 'Your team wins!', squad: 'Your team wins!', shoot: 'Sharpest stapler!', duck: 'Top duck!', hill: 'King of the hill!', palace: T?.won, night: T?.won };
+  const scoreLine = filing ? `${kills} filing ${kills === 1 ? 'point' : 'points'}` : quest ? `${kills} ${T.gems[kills === 1 ? 0 : 1]}` : team && !duel ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} knockout${kills === 1 ? '' : 's'}`;
+  const showScore = !!(kills || filing || quest || team || ['brawl', 'shoot', 'duck'].includes(G.kind));
   setUi({ screen: 'end', stop: false, end: {
-    won, title: won ? (cup ? 'Employee of the day!' : again[G.kind]) : team ? (ending.startsWith('It') ? 'A draw' : 'Your team lost') : rows ? (best ? `${best.n} wins!` : 'The bots win') : RULES[G.kind].race && !cup ? `${ord(place)} place` : 'You’re fired',
-    text: ending || (won ? (quest && T.wonText) || 'Everyone else is updating their résumé.' : `You finished ${ord(place)} of ${total}.`), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
-    lines: [[team ? (won ? 'Win' : 'Game played') : `${ord(place)} place`, `+${pts}`], ...(kills || ['brawl', 'shoot', 'duck'].includes(G.kind) || team || quest ? [[quest ? `${kills} ${T.gems[kills === 1 ? 0 : 1]}` : team && !duel ? `${kills} goal${kills === 1 ? '' : 's'}` : `${kills} co-worker${kills === 1 ? '' : 's'} fired`, `+${kills * extra}`]] : [])], coins, daily: did, missions: extraCoins,
-    job: TITLES[now.level], from: up ? 0 : progress(before).percent, to: now.percent, next: now.text, promo: up ? `Promoted to ${TITLES[now.level]}! New hat: ${HATS_BY_LEVEL[now.level][1]}.` : '', role: NET.role
+    won, title: won ? (cup ? 'Tournament won!' : team ? 'Your team won!' : (quest && T?.won) || 'You won!') : team ? (ending.startsWith('It') ? 'Draw' : 'Your team lost') : `${ord(place)} place`,
+    text: [ending || (won && quest ? T?.wonText : '') || `Finished ${ord(place)} of ${total}`, showScore ? scoreLine : ''].filter(Boolean).join(' · '), rows, me: seat(S.me), kind: cup ? 'cup' : G.kind,
+    assignment: !NET.role && !!G.assignment, lineup: cup?.kinds, filing,
+    xp: gain, coins: coins + extraCoins, daily: did, missions: extraCoins,
+    level: now.level, from: up ? 0 : before.percent, to: now.percent, next: now.text,
+    unlocked: up ? HATS_BY_LEVEL.slice(before.level, now.level).map(([, name]) => name).join(', ') : '', role: NET.role
   } });
 }
-export function beg() { sfx.click(); G.begged = true; G.frozen = false; dropBack(S.me); S.me.stress = S.me.place = 0; G.state = 'play'; setUi({ screen: 'hud', ask: null }); roster(); say(S.me, 'I can explain!'); settle(); }
-export function acceptIt() { sfx.click(); finish(); }
 
 /* ---------- One tick, 60 a second ---------- */
 const NO_KEYS = { x: 0, z: 0 };

@@ -152,21 +152,21 @@ export const GUNS = {
   duck: { name: 'Giant rubber duck', price: 220, color: '#ffd21f', text: 'Huge squeaky swing.' },
   cactus: { name: 'Desk cactus', price: 320, color: '#3f9b4b', text: 'Throw it. Lots of stress.' }
 };
-export const CHUTE = { name: 'Golden parachute', price: 40, color: '#ffc928', text: 'Saves you from one fall in Last One Fired. Used once.' };
+export const CHUTE = { name: 'Golden parachute', price: 40, color: '#ffc928', text: 'Saves you from one fall in solo Rooftop Rumble. Used once.' };
 
 // One challenge a day, the same for everybody. ok() reads what you did in the round.
 const brawl = fn => s => s.kind === 'brawl' && fn(s);
 export const DAILY = [
-  { text: 'Fire 2 co-workers in one round of Last One Fired', ok: brawl(s => s.kills >= 2) },
-  { text: 'Win Rush Hour', ok: s => s.kind === 'race' && s.place === 1 },
-  { text: 'Fire someone with an office chair', ok: brawl(s => s.by.chair > 0) },
-  { text: 'Finish in the top 3 of Boss Says', ok: s => s.kind === 'says' && s.place <= 3 },
-  { text: 'Drink 2 coffees and finish in the top 4 of Last One Fired', ok: brawl(s => s.coffee >= 2 && s.place <= 4) },
-  { text: 'Win a game of Office Football', ok: s => s.kind === 'ball' && s.place === 1 },
-  { text: 'Fire someone with a keyboard', ok: brawl(s => s.by.keyboard > 0) },
-  { text: 'Finish in the top 3 of Shaky Floor', ok: s => s.kind === 'floor' && s.place <= 3 },
-  { text: 'Win any round', ok: s => s.place === 1 },
-  { text: 'Fire someone with a dive tackle', ok: brawl(s => s.by.dive > 0) },
-  { text: 'Reach round 3 of Full Shift', ok: s => s.cup === 3 }
+  { kind: 'brawl', text: 'Knock out 2 rivals in one Rooftop Rumble', ok: brawl(s => s.kills >= 2) },
+  { kind: 'race', text: 'Win Rush Hour', ok: s => s.kind === 'race' && s.place === 1 },
+  { kind: 'brawl', text: 'Knock out a rival with an office chair', ok: brawl(s => s.by.chair > 0) },
+  { kind: 'says', text: 'Finish in the top 3 of Boss Says', ok: s => s.kind === 'says' && s.place <= 3 },
+  { kind: 'brawl', text: 'Drink 2 coffees and finish in the top 4 of Rooftop Rumble', ok: brawl(s => s.coffee >= 2 && s.place <= 4) },
+  { kind: 'ball', text: 'Win a game of Office Football', ok: s => s.kind === 'ball' && s.place === 1 },
+  { kind: 'brawl', text: 'Knock out a rival with a keyboard', ok: brawl(s => s.by.keyboard > 0) },
+  { kind: 'floor', text: 'Finish in the top 3 of Shaky Floor', ok: s => s.kind === 'floor' && s.place <= 3 },
+  { kind: 'brawl', text: 'Win any round', ok: s => s.place === 1 },
+  { kind: 'brawl', text: 'Knock out a rival with a dive tackle', ok: brawl(s => s.by.dive > 0) },
+  { kind: 'cup', text: 'Reach round 3 of Full Shift', ok: s => s.cup === 3 }
 ];
 export const dayNo = () => { const d = new Date(); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };

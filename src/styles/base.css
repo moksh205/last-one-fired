@@ -17,6 +17,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .b:disabled{--c:#aab3cc;--h:#c9d0e2;cursor:default;filter:none}
 .b:is(.yel,.pink,.grn,.pur,.redb,.blue){color:#fff;-webkit-text-stroke:.28rem var(--ink)}
 .yel{--c:var(--yel);--h:#ffe57a}.pink{--c:var(--pink);--h:#ff94c4}.grn,.green{--c:var(--grn);--h:#86f0a6}.pur,.purple{--c:var(--pur);--h:#bd94ff}.redb,.red{--c:var(--red);--h:#ff8a98}.blue{--c:var(--blue);--h:#7cc0ff}.orange{--c:#ff8a1a;--h:#ffc07a}
+.teal{--c:#39d6bd;--h:#adefde}
 .huge{font-size:2.5rem;-webkit-text-stroke-width:.42rem;padding:.7rem 1.6rem .95rem;border-radius:1.5rem;letter-spacing:.02em}
 .ic{width:3.1rem;height:3.1rem;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:1rem}.ic svg{width:1.6rem;height:1.6rem;display:block}
 :focus-visible{outline:.25rem solid #fff;outline-offset:.15rem;box-shadow:0 0 0 .55rem var(--ink)}

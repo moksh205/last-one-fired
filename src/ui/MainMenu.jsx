@@ -1,40 +1,51 @@
 import { useEffect, useState } from 'react';
 import { useUi } from '../game/core/store.js';
 import { newer } from '../game/core/fresh.js';
-import { TITLES, progress } from '../game/core/save.js';
-import { daily, didDaily } from '../game/match.js';
+import { progress } from '../game/core/save.js';
+import { updateGame } from '../game/core/install.js';
 import { play, openShop, openJoin, openName, openSheet, click } from '../game/index.js';
-import { missions } from '../game/missions.js';
 import { Gear, Pencil } from './Icons.jsx';
-import { THEMES } from '../game/core/theme.js';
 import { VERSION } from '../game/net/peer.js';
 import { ModeCard, SoundButton, FullButton } from './Parts.jsx';
 
-export default function MainMenu() {
-  const save = useUi(s => s.save), T = THEMES[useUi(s => s.theme)], p = progress(save.xp), done = didDaily();
+export default function MainMenu({ blocked }) {
+  const save = useUi(s => s.save), p = progress(save.xp);
+  const installed = useUi(s => s.installed), online = useUi(s => s.online), updateReady = useUi(s => s.updateReady);
   const [fresh, setFresh] = useState(false);
-  useEffect(() => { let on = true; const look = () => { if (!document.hidden) newer().then(n => on && n && setFresh(true)); }; look(); const t = setInterval(look, 60000); document.addEventListener('visibilitychange', look); return () => { on = false; clearInterval(t); document.removeEventListener('visibilitychange', look); }; }, []);
-  const list = missions(), ready = list.filter(q => q.have >= q.goal).length + (done ? 1 : 0);
+  useEffect(() => {
+    let on = true;
+    const look = () => { if (!document.hidden) newer().then(next => on && next && setFresh(true)); };
+    look();
+    const interval = setInterval(look, 60000);
+    document.addEventListener('visibilitychange', look);
+    return () => { on = false; clearInterval(interval); document.removeEventListener('visibilitychange', look); };
+  }, []);
   return (
-    <div className="scr" id="menu">
-      <div>
-        <div className="logo">{T && <small>{T.sub}</small>}<h1>{T ? T.logo[0] : 'LAST ONE'}<b>{T ? T.logo[1] : 'FIRED'}</b></h1></div>
+    <main className="scr" id="menu" inert={blocked}>
+      <header className="logo"><h1>LAST ONE <b>FIRED</b></h1></header>
+      <div className="tops">
+        <span className="coin pill" aria-label={`${save.coins} coins`}>{save.coins}</span>
+        <button className="b ic" id="gear" onClick={() => openSheet('settings')} aria-label="Settings"><Gear /></button><FullButton /><SoundButton />
+      </div>
+      <div className="launch card">
+        <ModeCard kind={save.kind} place={save.place} />
+        <button className="b yel huge" id="play" onClick={play}>Play solo</button>
+        <button className="b" id="friends" disabled={!online} onClick={() => { click(); openJoin(); }}>{online ? 'Play with friends' : 'Friends need internet'}</button>
+      </div>
+      <div className="menu-profile">
         <div className="card badge">
           <button className="name" id="nameButton" onClick={openName}><b className="d">{save.name || 'Add your name'}</b><Pencil /></button>
-          <div className="r"><span className="job">{TITLES[p.level]}</span><small>{p.text}</small></div><span className="bar"><i style={{ width: p.percent + '%' }} /></span><small className="career">Wins {save.wins} · Rounds {save.rounds} · Fired {save.fired || 0}</small>
+          <div className="r"><span className="job">Level {p.level}</span><small>{p.text}</small></div>
+          <span className="bar" role="progressbar" aria-label="Level progress" aria-valuenow={Math.round(p.percent)}><i style={{ width: p.percent + '%' }} /></span>
+          <small className="career">{save.wins} wins · {save.rounds} matches</small>
         </div>
-        <span className="sp" />
-        <button className={'card day' + (done ? ' ok' : '')} id="missionsButton" onClick={() => openSheet('missions')}><em>Missions {ready}/{list.length + 1}</em><span>{daily().text}</span><small>{done ? (save.streak > 1 ? `Done. ${save.streak} days in a row!` : 'Done. New one tomorrow.') : '+50 coins'}</small></button>
-        <button className="b" id="characters" onClick={openShop}>Characters</button>
+        <div className="home-actions">
+          <button className="b" id="characters" onClick={openShop}>Wardrobe</button>
+          <button className="b" id="missionsButton" onClick={() => openSheet('missions')}>Challenges</button>
+          <button className="b" id="installButton" onClick={() => openSheet('install')}>{installed ? 'Offline play' : 'Install game'}</button>
+        </div>
       </div>
-      <div>
-        <div className="tops"><span className="coin pill">{save.coins}</span><button className="b ic" id="gear" onClick={() => openSheet('settings')} aria-label="Settings"><Gear /></button><FullButton /><SoundButton /></div>
-        <span className="sp" />
-        <ModeCard kind={save.kind} place={save.place} />
-        <button className="b pink" id="friends" onClick={() => { click(); openJoin(); }}>Play with friends</button>
-        <button className="b yel huge" id="play" onClick={play}>{T ? T.play : 'PLAY'}</button>
-      </div>
-      {fresh ? <button className="ver b yel" id="update" onClick={() => location.reload()}>New version! Tap to update</button> : <span className="ver">Version {VERSION}</span>}
-    </div>
+      {updateReady || fresh ? <button className="ver b yel" id="update" onClick={updateGame}>Update game</button> : <span className="ver">Version {VERSION}</span>}
+    </main>
   );
 }
