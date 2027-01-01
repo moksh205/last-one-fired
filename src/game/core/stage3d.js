@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { World } from '../world/World.js';
 import { Bits } from '../world/Bits.js';
-import { setUi } from './store.js';
+import { getUi, setUi } from './store.js';
 import { touch, low, tier } from './device.js';
 
 export { touch, low };
@@ -26,9 +26,11 @@ export function mount(box) {
   size();
 }
 
-// Phones always play sideways. If the phone is held upright, the whole game is drawn turned by 90 degrees.
+// Only active rounds and their between-round boards use the sideways view.
 export function size() {
-  const side = touch && innerHeight > innerWidth, [w, h] = side ? [innerHeight, innerWidth] : [innerWidth, innerHeight], r = w / h;
+  if (!renderer) return;
+  const play = ['hud', 'board'].includes(getUi().screen);
+  const side = touch && play && innerHeight > innerWidth, [w, h] = side ? [innerHeight, innerWidth] : [innerWidth, innerHeight], r = w / h;
   Object.assign(view, { w, h, side });
   setUi({ view: { w, h, side, tall: r < 1.05, short: r > 1.3 && h < 620, tiny: h < 345 } });
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
@@ -53,16 +55,27 @@ export function watchSpeed(dt) {
   else if (ratio > .7) { ratio -= .15; size(); } else settled = true;
 }
 
-// Full screen and sideways, where the phone allows it. The screen also stays on.
-let awake = null;
-export async function goFull() {
-  if (!touch) return;
-  const d = document.documentElement;
-  try {
-    if (!document.fullscreenElement && !document.webkitFullscreenElement) await (d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen?.());
-    await screen.orientation?.lock?.('landscape');
-  } catch { /* not allowed here */ }
-  try { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed here */ }
+// Keep a phone awake during a match, then release the lock on menus and results.
+export function keepAwake() {
+  if (!touch || !navigator.wakeLock) return;
+  let awake, active = true, waiting = false;
+  async function wake() {
+    if (!active || waiting || document.hidden || (awake && !awake.released)) return;
+    waiting = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (active && !document.hidden) awake = lock;
+      else await lock.release();
+    } catch { /* The browser may decline the lock. */ }
+    finally { waiting = false; }
+  }
+  document.addEventListener('visibilitychange', wake);
+  wake();
+  return () => {
+    active = false;
+    document.removeEventListener('visibilitychange', wake);
+    awake?.release().catch(() => {});
+  };
 }
 export const canFull = !!document.documentElement.requestFullscreen;
 export function toggleFull() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }

@@ -9,7 +9,7 @@ import { audio, sfx } from '../core/audio.js';
 import { G, S, NET, seat } from '../core/state.js';
 import { save, store, myHat, HATS_BY_LEVEL } from '../core/save.js';
 import { setUi, getUi } from '../core/store.js';
-import { world, goFull } from '../core/stage3d.js';
+import { world } from '../core/stage3d.js';
 import { clamp, R, pick, ord } from '../core/util.js';
 import { note, act, firedNews, doneNews, big, news, hud } from '../fx.js';
 import { WARN, FALLING } from '../world/World.js';
@@ -30,8 +30,11 @@ const PLACE_KEYS = ['auto', ...Object.keys(PLACES)], WAYS = [[1, 0], [-1, 0], [0
 export const players = () => [NET.self, ...NET.host.guests].slice(0, MAX);
 
 /* ---------- The "Play with friends" box ---------- */
-const busy = (msg, wait = false) => setUi({ join: { ...getUi().join, msg, wait } });
-export function openJoin(code = '', msg = '') { setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' }); checkRelay().then(relay => setUi({ relay })); }
+const busy = (msg, wait = false) => { const { join } = getUi(); if (join) setUi({ join: { ...join, msg, wait } }); };
+export function openJoin(code = '', msg = '') {
+  setUi({ join: { code, msg, wait: false }, naming: false, sheet: '' });
+  if (getUi().online) checkRelay().then(relay => setUi({ relay }));
+}
 export function closeJoin() { sfx.click(); setUi({ join: null }); if (NET.role && !NET.list.length) leaveRoom(); }
 function useName(name) {
   const n = cleanName(name); if (!n) { busy('Type your name first.'); return false; }
@@ -42,10 +45,10 @@ function useName(name) {
 const ears = { join: joined, leave: left, input: heard, woke, ask: (g, m) => { const f = NET.live && S.all[g.seat]; if (f && f.guest === g) RULES[G.kind].ask?.(f, m); } };
 const wear = () => Object.assign(NET.self, { outfit: save.outfit, hat: myHat() });
 export async function makeRoom(name) {
-  if (!useName(name)) return;
-  const h = (NET.host = new Host(ears)); goFull();
-  Object.assign(NET, { role: 'host', bots: true, place: 'auto', kind: save.kind, self: { name: save.name, k: 0, wins: 0, id: 0, seat: -1 } }); wear(); busy('Making your room…', true);
-  try { NET.code = await h.open(); if (NET.host !== h) return h.close(); keepTicking(); sfx.coin(); setUi({ join: null }); sendLobby(); }
+  if (NET.role || !getUi().join || !useName(name)) return;
+  const h = (NET.host = new Host(ears));
+  Object.assign(NET, { role: 'host', bots: true, split: false, place: PLACE_KEYS.includes(save.place) ? save.place : 'auto', kind: save.kind, self: { name: save.name, k: 0, wins: 0, id: 0, seat: -1 } }); wear(); busy('Making your room…', true);
+  try { const code = await h.open(); if (NET.host !== h) return h.close(); NET.code = code; keepTicking(); sfx.coin(); setUi({ join: null }); sendLobby(); }
   catch (e) { if (NET.host === h) { NET.host = null; NET.role = ''; busy(WHY[e.type || e.message] || WHY.slow); } }
 }
 // was: the same person a moment ago, if they are only back on a new line.
@@ -103,7 +106,7 @@ export function friendKeys(f) {
 export function sendLobby() {
   if (NET.role !== 'host') return;
   NET.you = 0; NET.list = players().map(q => ({ n: q.name, w: q.wins, id: q.id, o: q.outfit, h: q.hat, k: q.k, p: q.peer || '', s: q.seat ?? -1 })); // p and s: how to find them, and their seat, if you ever become the host
-  for (const g of NET.host.guests) g.link.say({ t: 'lobby', you: g.id, list: NET.list, place: NET.place, kind: NET.kind, bots: NET.bots, live: NET.live });
+  for (const g of NET.host.guests) g.link.say({ t: 'lobby', you: g.id, list: NET.list, place: NET.place, kind: NET.kind, bots: NET.bots, split: NET.split, live: NET.live });
   drawRoom();
 }
 export function announce() { // a stage starts
@@ -156,9 +159,10 @@ function keepTicking() {
 
 /* ---------- The friend ---------- */
 export async function joinRoom(name, text) {
+  if (NET.role || !getUi().join) return;
   const code = cleanCode(text); if (!useName(name)) return; if (code.length < 5) return busy('The code has 5 letters or numbers.');
   const g = (NET.guest = new Guest(guestEars()));
-  Object.assign(NET, { role: 'guest', code, list: [], n: 0 }); goFull(); busy('Finding the room…', true);
+  Object.assign(NET, { role: 'guest', code, list: [], n: 0 }); busy('Finding the room…', true);
   try { await g.join(lineOf(code), hello()); if (NET.guest === g) { sfx.coin(); setUi({ join: null }); } }
   catch (e) { g.close(); if (NET.guest === g) { NET.guest = null; NET.role = ''; NET.list = []; busy(WHY[e.message] || WHY.slow); } }
 }
@@ -168,7 +172,7 @@ function hears(m) {
   if (m.t === 'bye') { if (object(m.note)) NET.note = m.note; NET.guest?.hangUp(); return moveOn('bye'); }
   if (m.t === 'note') { NET.note = m; return; }
   if (m.t === 'lobby' && Array.isArray(m.list)) {
-    Object.assign(NET, { you: m.you, list: m.list.filter(object).slice(0, MAX), place: PLACE_KEYS.includes(m.place) ? m.place : 'auto', kind: safeKind(m.kind), bots: !!m.bots, busy: !!m.live });
+    Object.assign(NET, { you: m.you, list: m.list.filter(object).slice(0, MAX), place: PLACE_KEYS.includes(m.place) ? m.place : 'auto', kind: safeKind(m.kind), bots: !!m.bots, split: !!m.split, busy: !!m.live });
     if (NET.live && (!m.live || !(myRow()?.s >= 0))) { NET.live = false; stopWatching(); stand(); } drawRoom();
   } else if (m.t === 'start' && (Object.hasOwn(PLACES, m.place) || isScene(m.place)) && Object.hasOwn(RULES, m.kind) && Array.isArray(m.seats) && m.seats.length === 8 && Number.isInteger(m.seat) && m.seat >= 0 && m.seat < 8 && (m.seats[m.seat] || m.cup)) {
     Object.assign(NET, { live: true, round: m.r, note: null }); startWatching(); // NET.n goes on counting: the host remembers it, and would drop every button with a lower number if (NET.guest) NET.guest.limit = 7000;
@@ -178,7 +182,7 @@ function hears(m) {
   else if (m.t === 'resume') { startWatching(); NET.n = 0; if (Array.isArray(m.gone)) for (const i of m.gone) if (S.all[i] && S.all[i] !== S.me && !S.all[i].empty) remove(S.all[i]); if (Array.isArray(m.seats) && RULES[G.kind].drive) m.seats.slice(0, 8).forEach((s, i) => { if (object(s) && S.all[i] !== S.me && (s.b === undefined) !== S.all[i].human) reseat(i, s); }); if (Array.isArray(m.seats) && RULES[G.kind].open) m.seats.slice(0, 8).forEach((s, i) => { if (object(s) && S.all[i] !== S.me && !!s.c !== !!S.all[i].crook) reseat(i, s); }); RULES[G.kind].take?.(object(m.open) ? m.open : null); }
   else if (m.t === 'seat') { if (object(m.s) && S.all[m.i] && S.all[m.i] !== S.me) reseat(m.i | 0, m.s); }
   else if (m.t === 'ev' && Array.isArray(m.e)) { for (const e of m.e.slice(0, 200)) if (Array.isArray(e)) act(e, heardNews); }
-  else if (m.t === 'board' && object(m.b) && Array.isArray(m.b.rows)) { if (G.cup) G.cup.out = outOf(m.out); showBoard({ n: clamp(m.b.n | 0, 1, 2), next: safeKind(m.b.next), rows: rowsOf(m.b.rows) }); }
+  else if (m.t === 'board' && object(m.b) && Array.isArray(m.b.rows)) { if (G.cup) G.cup.out = outOf(m.out); showBoard({ n: clamp(m.b.n | 0, 1, 2), next: safeKind(m.b.next), nextRound: clamp(m.b.nextRound | 0, 2, 3), rows: rowsOf(m.b.rows) }); }
   else if (m.t === 'end' && Array.isArray(m.rows)) {
     const rows = rowsOf(m.rows), mine = rows.find(q => q.s === seat(S.me)); if (!mine) return;
     S.me.kills = mine.f; results({ won: mine.p === 1, place: mine.p, total: clamp(m.total | 0, 1, 8), ending: String(m.ending || '').slice(0, 60), rows });
@@ -262,7 +266,7 @@ function drawRoom() {
 }
 export function leaveRoom(msg = '') {
   going++; coming.clear(); news(''); goodbye(); NET.live = false; Object.assign(NET, { note: null, host: null, guest: null, role: '', list: [], ev: [], staged: '', busy: false });
-  ticker?.terminate(); ticker = null; world.remote = false; stopWatching(); openMenu(); if (msg) openJoin(NET.code, msg);
+  ticker?.terminate(); ticker = null; world.remote = false; stopWatching(); setUi({ modes: false }); openMenu(); if (msg) openJoin(NET.code, msg);
 }
 const linkable = /^https?:$/.test(location.protocol) && (() => { try { return top === self; } catch { return false; } })();
 export const canLink = linkable;

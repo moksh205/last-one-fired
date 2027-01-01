@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { bind, useUi, getUi, setUi } from '../game/core/store.js';
 import { touch } from '../game/core/device.js';
-import { press, lockMouse } from '../game/core/input.js';
-import { order, toggleShop } from '../game/index.js';
+import { press } from '../game/core/input.js';
+import { order, pause, toggleShop } from '../game/index.js';
 import { GUNS, VESTS, POWERS, KEYS } from '../game/squad/guns.js';
 import { gunPicture, squadMap } from '../game/squad/pictures.js';
 import { Reload, Cart, Hand, Clock, Vest, PowerIcon, Aim } from './Icons.jsx';
@@ -32,7 +32,7 @@ export default function SquadHud() {
     {!q.dead && <div id="sqpow" className={q.uses ? '' : 'none'}><PowerIcon kind={q.power} /><span>{[...Array(POWERS[q.power].uses)].map((_, i) => <i key={i} className={i < q.uses ? 'on' : ''} />)}</span>{!touch && <kbd>Q</kbd>}</div>}
     {q.use && (q.use.me || q.use.mate || q.use.k === 'stop') && <div id="squse" className={q.use.me || q.use.mate ? '' : 'bad'}><small>{q.use.k === 'plant' ? 'Setting the clock' : q.use.me || q.use.mate ? 'Turning off the clock' : 'They are turning off the clock!'}</small><u><i style={{ width: q.use.t * 100 + '%' }} /></u></div>}
     {q.prompt && !touch && <p id="sqtip">Hold <kbd>F</kbd> {q.prompt === 'plant' ? 'to set the clock' : 'to turn off the clock'}</p>}
-    {kill && <div id="sqkill" key={kill.id} className={kill.head ? 'head' : ''}><b>{kill.head ? 'Head shot!' : 'Fired!'}</b><small>{kill.name}</small></div>}
+    {kill && <div id="sqkill" key={kill.id} className={kill.head ? 'head' : ''}><b>{kill.head ? 'Head shot!' : 'Knockout!'}</b><small>{kill.name}</small></div>}
     {q.ph === 'end' && <div id="sqend" className={q.win ? 'won' : ''}><small>{WHY[q.why]?.[q.win ? 0 : 1] || ''}</small><b>{q.score[0]} : {q.score[1]}</b></div>}
     {q.ph === 'buy' && !shop && playing && <button className="b yel" id="sqbuy" onClick={toggleShop}><Cart />Buy{!touch && <kbd>B</kbd>}</button>}
     {shop && playing && q.ph === 'buy' && !q.dead && <Shop q={q} />}
@@ -42,22 +42,31 @@ export default function SquadHud() {
 }
 
 function Shop({ q }) {
-  const refund = q.bought ? GUNS[q.bought].price : 0, wide = k => (GUNS[k] ? GUNS[k].price : VESTS[k].price);
-  const close = () => { toggleShop(); if (!touch) lockMouse(); };
-  const Item = ({ k, n }) => { const g = GUNS[k], v = VESTS[k], have = g ? q.gun === k : q.armor >= v.armor, sell = q.bought === k, poor = !have && q.cash + (g ? refund : 0) < wide(k); return (
-    <button className={'item' + (have ? ' have' : '') + (poor ? ' poor' : '')} onClick={() => order(k)}>{!touch && <kbd>{n}</kbd>}<span className="pic">{g ? <Gun kind={k} /> : <Vest />}</span><b>{(g || v).name}</b><small>{g ? g.text : `Takes ${v.armor} damage`}</small><em>{sell ? 'Sell back' : have ? 'Yours' : money(wide(k))}</em></button>); };
+  const refund = q.bought ? GUNS[q.bought].price : 0;
   return (
-    <div id="shop"><div className="card">
-      <div className="r"><h2>Buy</h2><span className="cash">{money(q.cash)}</span><span className="left">{time(q.left)}</span><button className="b yel" onClick={close}>Ready{!touch && <kbd>B</kbd>}</button></div>
-      <div className="items">{KEYS.map((k, i) => <Item key={k} k={k} n={i + 1} />)}</div>
+    <div id="gearShop"><div className="card">
+      <div className="r"><h2>Buy gear</h2><span className="cash">{money(q.cash)}</span><span className="left">{time(q.left)}</span><button className="b" onClick={pause}>Menu</button><button className="b yel" onClick={toggleShop}>Ready{!touch && <kbd>B</kbd>}</button></div>
+      <div className="items">{KEYS.map((k, i) => <Item key={k} k={k} n={i + 1} q={q} refund={refund} />)}</div>
       <p>Your power, free every round</p>
       <div className="powers">{Object.entries(POWERS).map(([k, p]) => <button key={k} className={'item' + (q.power === k ? ' have' : '')} onClick={() => order(k)}><PowerIcon kind={k} /><span><b>{p.name}</b><small>{p.text}</small></span></button>)}</div>
     </div></div>
   );
 }
+function Item({ k, n, q, refund }) {
+  const gun = GUNS[k], vest = VESTS[k], item = gun || vest;
+  const owned = gun ? q.gun === k : q.armor >= vest.armor;
+  const sell = q.bought === k, poor = !owned && q.cash + (gun ? refund : 0) < item.price;
+  return (
+    <button className={'item' + (owned ? ' have' : '') + (poor ? ' poor' : '')} onClick={() => order(k)}>
+      {!touch && <kbd>{n}</kbd>}<span className="pic">{gun ? <Gun kind={k} /> : <Vest />}</span>
+      <b>{item.name}</b><small>{gun ? gun.text : `Takes ${vest.armor} damage`}</small>
+      <em>{sell ? 'Sell back' : owned ? 'Yours' : money(item.price)}</em>
+    </button>
+  );
+}
 function List({ q }) {
   const Rows = ({ mine }) => q.team.filter(f => f.mine === mine).sort((a, b) => b.k - a.k).map((f, i) => <tr key={i} className={(f.x ? 'x ' : '') + (f.me ? 'me' : '')}><td><i style={{ background: f.c }} />{f.n}{f.human && !f.me ? ' ★' : ''}</td><td>{f.k}</td><td>{f.d}</td><td>{f.$ >= 0 ? money(f.$) : ''}</td><td>{f.g}</td></tr>);
-  return <div id="sqboard" className="card"><table><thead><tr><th>First to {q.all} rounds</th><th>Fired</th><th>Out</th><th>Cash</th><th>Holds</th></tr></thead><tbody><Rows mine /><tr className="gap"><td colSpan="5">{q.score[0]} : {q.score[1]}</td></tr><Rows mine={false} /></tbody></table></div>;
+  return <div id="sqboard" className="card"><table><thead><tr><th>First to {q.all} rounds</th><th>KOs</th><th>Out</th><th>Cash</th><th>Holds</th></tr></thead><tbody><Rows mine /><tr className="gap"><td colSpan="5">{q.score[0]} : {q.score[1]}</td></tr><Rows mine={false} /></tbody></table></div>;
 }
 
 // Extra buttons for phones.

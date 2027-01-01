@@ -1,11 +1,10 @@
 {
   "name": "Last One Fired",
   "short_name": "Last One Fired",
-  "description": "A floppy office party game for you and seven friends.",
+  "description": "Quick party games and a rotating knockout tournament. Play solo offline or with up to eight people online.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
   "background_color": "#1f9bff",
   "theme_color": "#1f9bff",
   "icons": [

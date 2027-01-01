@@ -1,6 +1,6 @@
 # Last One Fired
 
-A floppy office party game for the browser. Fourteen modes: party games, a team shooter, two adventures and two open cities with missions. 27 characters, bots, and online rooms for up to eight friends. Made with React, Vite and Three.js.
+A floppy office party game for the browser. Fifteen modes include Inbox Panic, the rotating Full Shift knockout, a team shooter, two adventures and two open cities. Play with bots or bring up to eight players into an online room. Made with React, Vite and Three.js.
 
 ## Put it online
 
@@ -20,6 +20,10 @@ npm run dev
 ```
 
 Then open the address it shows. `npm run build` makes the finished site in the `dist` folder. To put the game on itch.io, zip what is inside `dist`.
+
+## Install and play offline
+
+Open the deployed HTTPS game and choose **Install game**. On iPhone, Safari's **Share → Add to Home Screen** opens the same app from your home screen. Wait for **Ready for offline solo play** before going offline. You can test the offline build on your computer with `npm run build` followed by `npm run preview`.
 
 ## Where things are
 

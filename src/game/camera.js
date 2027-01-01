@@ -61,8 +61,12 @@ export function moveCamera(dt) {
   const { me, time } = S, wide = camera.aspect > 1.05, tall = clamp(1.25 / camera.aspect, 1, 2.05) * (touch && camera.aspect > 1.4 ? .87 : 1); // closer on a sideways phone
   let speed = 4.2;
   if (G.state === 'menu') {
-    speed = 1.6; const n = NET.list.length, w = n < 2 ? (wide ? 2.7 : 4.1) : n < 4 ? 6.4 : 8.8, d = Math.max(n < 2 ? 7.4 : 8, w / (.768 * camera.aspect * (wide ? .5 : .95)));
-    L.set(n === 2 ? -1.05 : 0, wide ? 1.18 : n < 2 ? .95 : .3, n > 3 ? .6 : 2); E.set(L.x + Math.sin(time * .25) * .5, L.y + d * (n > 3 ? .34 : .13), L.z + d);
+    const n = NET.list.length, portraitHome = !wide && !NET.role;
+    const width = n < 2 ? (wide ? 2.7 : 4.1) : n < 4 ? 6.4 : 8.8;
+    const distance = Math.max(portraitHome ? 12 : n < 2 ? 7.4 : 8, width / (.768 * camera.aspect * (wide ? .5 : .95)));
+    speed = 1.6;
+    L.set(n === 2 ? -1.05 : 0, portraitHome ? -.82 : wide ? 1.18 : n < 2 ? .95 : .3, n > 3 ? .6 : 2);
+    E.set(L.x + Math.sin(time * .25) * .5, portraitHome ? 3.45 : L.y + distance * (n > 3 ? .34 : .13), L.z + distance);
   } else if (G.state === 'shop') { speed = 6; L.set(wide ? -1.75 : 0, wide ? 1.35 : -.75, 2); const d = wide ? 7 : 9.4, side = camera.aspect > 1.9 ? -.55 : 0; L.x += side; E.set((wide ? -.4 : 0) + side, 2.3 + Math.sin(spin.tilt) * d * .8, 2 + Math.cos(spin.tilt) * d); }
   else {
     const rule = RULES[G.kind], who = S.seen || me, all = S.wide || (!S.seen && !me.alive && me.outT > 1.6); // who: you, or whoever you watch

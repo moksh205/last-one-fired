@@ -68,7 +68,7 @@ function post(parts) {
 }
 const nameTag = f => ({ t: f.name, cls: human(f) ? (f === S.me ? 'me' : 'pal') : '' });
 export const note = text => { post([{ t: text }]); emit('n', text); };
-export function firedNews(by, f) { post(by ? [nameTag(by), { t: ' fired ' }, nameTag(f)] : [nameTag(f), { t: ' fell off the job' }]); roster(); }
+export function firedNews(by, f) { post(by ? [nameTag(by), { t: ' knocked out ' }, nameTag(f)] : [nameTag(f), { t: ' fell off' }]); roster(); }
 export function doneNews(f) { post([nameTag(f), { t: ` finished ${ord(f.place)}` }]); roster(); }
 // A card in the middle of the screen about the room itself. busy: it stays until the next one.
 let newsT = 0;

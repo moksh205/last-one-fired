@@ -1,7 +1,7 @@
 // Is there a newer game online than the one this page is playing? A phone can keep an old page open
 // for days, so the menu asks now and then and shows a button.
 const FILE = /assets\/index-[\w-]+\.js/;
-let last = 0, found = false;
+let last = -Infinity, found = false;
 export async function newer() {
   if (found || performance.now() - last < 20000) return found; last = performance.now();
   try {

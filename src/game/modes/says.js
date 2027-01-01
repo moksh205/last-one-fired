@@ -12,11 +12,11 @@ const PHASES = ['show', 'call', 'drop'], cellOf = t => (t.j >> 1) * 7 + (t.i >> 
 
 // 35 squares of 2 x 2 tiles. The called color gets fewer squares every time.
 function pattern(round) {
-  const rnd = seeded(G.seed * 131 + round * 7919), color = (rnd() * 5) | 0, safe = Math.max(1, Math.round(10 - round * 1.15)), cells = Array(35).fill(0);
+  const rnd = seeded(G.seed * 131 + round * 7919), color = (rnd() * 5) | 0, safe = Math.max(1, Math.round((G.cup ? 7 : 10) - round * 1.15)), cells = Array(35).fill(0);
   shuffle([...cells.keys()], rnd).forEach((c, i) => { cells[c] = i < safe ? color : (color + 1 + ((rnd() * 4) | 0)) % 5; });
   return { round, color, cells };
 }
-const showTime = round => Math.max(1.1, 2.6 - round * .2), callTime = round => Math.max(1.45, 4.3 - round * .33);
+const showTime = round => Math.max(1.1, 2.6 - round * .2), callTime = round => Math.max(1.45, (G.cup ? 3.6 : 4.3) - round * .33);
 
 export const says = {
   primary: 'jump', jump: true, survive: true, think: thinkSays, fell: fired,

@@ -31,3 +31,7 @@ kbd{font:800 .85rem/1 Nunito,sans-serif;background:#fff;color:var(--ink);border:
 #map .half{display:grid;gap:.6rem;max-height:calc(100dvh - 5rem);overflow:auto}.side #map .half{max-height:calc(100dvw - 4rem)}#map .group{margin:0}.jobs{display:grid;gap:.35rem}.job{display:flex;gap:.6rem;align-items:center;text-align:left;padding:.3rem .7rem .3rem .4rem;border-radius:.8rem;border:.14rem solid #0000;background:#0000000f;color:inherit;font:inherit;cursor:pointer}.job canvas{width:2.2rem;height:2.2rem;flex:none}.job span{display:grid}.job b{line-height:1.15}.job small{opacity:.75;font-size:max(11px,.82rem)}.job.on{border-color:var(--ink);background:#ffc51f40}.job:disabled{opacity:.55;cursor:default}
 
 #map .tower.lt span{left:-.3rem;transform:none}#map .tower.rt span{left:auto;right:-.3rem;transform:none}
+.tall #map .sheet{grid-template-columns:minmax(0,1fr)}
+.tall #map .chart{width:min(100%,24rem);margin-inline:auto}
+.tall #map .half{max-height:none;overflow:visible}
+.side #map .half{touch-action:pan-x pan-y}

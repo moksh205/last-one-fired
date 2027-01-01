@@ -6,7 +6,7 @@ import { GoldCity } from '../city/GoldCity.js';
 import { bookOf, findsOf, CRIMES } from '../city/book.js';
 import { Stuff } from '../city/stuff.js';
 import { G, S, NET, seat, human } from '../core/state.js';
-import { save, store, progress, level } from '../core/save.js';
+import { save, store, level, HATS_BY_LEVEL } from '../core/save.js';
 import { setUi, getUi } from '../core/store.js';
 import { R, pick, clamp, angDiff } from '../core/util.js';
 import { snd, boom, big, emit, say, stamp, shake, note, news } from '../fx.js';
@@ -39,8 +39,8 @@ function hear(d, own = false) {
 }
 function reward(b, id) {
   if (!b) return; const first = id !== 'crime' && !mine.done.includes(id), pay = first || id === 'crime' ? b.pay : Math.round(b.pay / 3), was = level(); if (first) mine.done = [...mine.done, id];
-  save.coins += pay; save.xp += Math.round(pay * 1.4); const now = level(); if (now > was) save.hat = now; keep(); sfx.win(); const c = (S.seen || S.me).centre; bits.burst(c.x, c.y + 1.5, c.z, 40, ['#ff4f9a', '#ffc61a', '#2ed16b', '#2f8bff', '#ffffff'], { speed: 7, up: 11, size: .3, flat: true, life: 2.2, drag: 1, grav: 11 });
-  setUi({ won: { name: b.name, pay, id: R(), left: book.filter(q => !mine.done.includes(q.id)).length, up: now > was ? progress(save.xp).text : '' } }); setTimeout(() => setUi({ won: null }), 4200);
+  save.coins += pay; save.xp += Math.round(pay * 1.4); const now = level(); keep(); sfx.win(); const c = (S.seen || S.me).centre; bits.burst(c.x, c.y + 1.5, c.z, 40, ['#ff4f9a', '#ffc61a', '#2ed16b', '#2f8bff', '#ffffff'], { speed: 7, up: 11, size: .3, flat: true, life: 2.2, drag: 1, grav: 11 });
+  setUi({ won: { name: b.name, pay, id: R(), left: book.filter(q => !mine.done.includes(q.id)).length, up: now > was ? HATS_BY_LEVEL[now][1] : '' } }); setTimeout(() => setUi({ won: null }), 4200);
   const last = b.steps?.at(-1); if (last?.win) talk(b.who, last.win, 9); else if (first && book.some(q => q.need === mine.done.length)) talk(book.at(-1).who, `You are ready for the big one: “${book.at(-1).name}”. Look for the star.`, 9); choose(null);
 }
 const keep = () => { save.city = { ...save.city, [city.kind]: mine }; store(); };
@@ -100,7 +100,7 @@ function run(dt) {
 }
 const tough = () => .92 / Math.sqrt(people().length || 1); // a boss is stronger against more people
 function helpers(q, s) { const roles = {}; for (const f of spare().slice(0, 2)) { const a = R() * 6; f.spawn(s.at.x + Math.cos(a) * 5, s.at.z + Math.sin(a) * 5, a, s.at.y || 0, 5); Object.assign(f, { pace: .74, weak: 3.7, team: 9, boss: false, home: { x: s.at.x, z: s.at.z, y: s.at.y || 0 }, brain: { t: R() } }); roles[seat(f)] = 'crook'; } share({ cast: roles }); }
-function finishBoss(f) { stamp(f, 'Fired!', 'red'); snd('fired', null, 1); boom('party', f.pos.x, f.pos.y + 2, f.pos.z); go(G.q.i + 1); }
+function finishBoss(f) { stamp(f, 'Out!', 'red'); snd('fired', null, 1); boom('party', f.pos.x, f.pos.y + 2, f.pos.z); go(G.q.i + 1); }
 
 /* ---------- Crimes that pop up ---------- */
 function trouble(dt) {
@@ -144,7 +144,15 @@ const open = {
   open: true, jump: true, primary: 'jump', stress: 'bar', think, keys,
   setup() {
     city?.dispose(); world.prepare({ course: (city = this.build()) }); scene.fog.near = this.fog[0]; scene.fog.far = this.fog[1]; const sh = world.sun.shadow.camera; Object.assign(sh, { left: -34, right: 34, top: 30, bottom: -30, far: 90 }); sh.updateProjectionMatrix();
-    book = bookOf(city); finds = findsOf(city); const m = save.city?.[city.kind] || {}; mine = { done: (m.done || []).filter(id => book.some(b => b.id === id)), towers: m.towers || [], finds: m.finds || [] }; stuff?.dispose(); stuff = new Stuff(scene, city, book, finds, new Set(mine.finds)); stuff.done = { has: id => mine.done.includes(id) };
+    book = bookOf(city); finds = findsOf(city);
+    const m = save.city?.[city.kind], entries = key => new Set(Array.isArray(m?.[key]) ? m[key] : []);
+    const done = entries('done'), towers = entries('towers'), found = entries('finds');
+    mine = {
+      done: book.filter(mission => done.has(mission.id)).map(mission => mission.id),
+      towers: city.towers.map((_, i) => i).filter(i => towers.has(i)),
+      finds: [...found].filter(i => Number.isInteger(i) && i >= 0 && i < finds.length)
+    };
+    stuff?.dispose(); stuff = new Stuff(scene, city, book, finds, new Set(mine.finds)); stuff.done = { has: id => mine.done.includes(id) };
     Object.assign(G, { q: null, crime: null, calm: 45, clock: .6, lastBeep: 1, told: false }); S.tour = 0; choose(null); last = null; setUi({ talk: null, won: null, map: false });
   },
   clean() { if (!city) return; stuff?.dispose(); stuff = null; scene.fog.near = 45; scene.fog.far = 150; const sh = world.sun.shadow.camera; Object.assign(sh, { left: -20, right: 20, top: 17, bottom: -17, far: 60 }); sh.updateProjectionMatrix(); G.q = G.crime = null; setUi({ talk: null, won: null, map: false }); city = null; for (const f of S.all) Object.assign(f, { pace: 1, weak: 1, crook: false, boss: false, rope: null }); },

@@ -1,9 +1,10 @@
 // Pieces shared by several screens.
 import { useUi } from '../game/core/store.js';
-import { MODES } from '../game/modes/index.js';
+import { MODES, safeKind } from '../game/modes/index.js';
 import { THEMES } from '../game/core/theme.js';
 import { toggleSound, setLevel, toggleShake, toggleFull, canFull, openModes, placeInfo, turnPlace, click } from '../game/index.js';
 import { Full, Sound, ModeIcon, Left, Right } from './Icons.jsx';
+import { todayShift } from '../game/shifts.js';
 
 export function SoundButton({ text }) {
   const on = useUi(s => s.save.sound);
@@ -30,11 +31,11 @@ export const ModeArt = ({ kind }) => <span className="shot"><img src={`${import.
 
 // Shows the chosen mode. Tapping it opens the list of modes.
 export function ModeCard({ kind, place, locked }) {
-  const m = MODES[kind];
+  const selected = safeKind(kind), m = MODES[selected];
   return (
-    <button className={`mode wide ${m.color}`} onClick={openModes} disabled={locked}>
-      <ModeArt kind={kind} />
-      <span className="txt"><b className="d">{m.name}</b><small>{THEMES[kind]?.place || placeInfo(place).name}</small></span>
+    <button id="modeButton" className={`mode wide ${m.color}`} onClick={openModes} disabled={locked} aria-haspopup={locked ? undefined : 'dialog'}>
+      <ModeArt kind={selected} />
+      <span className="txt">{!locked && <span className="mode-action">Change mode</span>}<b className="d">{m.name}</b><small>{selected === 'cup' ? (locked ? 'Three-round knockout' : todayShift().name) : THEMES[selected]?.place || placeInfo(place).name}</small></span>
       {!locked && <span className="go"><Right /></span>}
     </button>
   );

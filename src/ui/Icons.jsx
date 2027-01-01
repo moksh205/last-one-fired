@@ -24,6 +24,7 @@ export const Eye = ({ safe }) => <svg viewBox="0 0 24 24" fill="none" stroke="cu
 export const Star = () => <Solid><path d="M12 2l3 6.600 7 .800-5.200 4.900 1.400 7.200L12 17.900 5.800 21.500l1.400-7.200L2 9.400l7-.8z" /></Solid>;
 export const Cord = () => <Line w={3}><path d="M19 3c-3 0-5 2-7 4M12 7c-2.600-1.500-4.500.8-3 2.500s4 .5 2.600 2.500-4.600-.5-5 2 3 1.500 2 4-3.600 2-5 3" /></Line>;
 export const Turn = () => <Line w={2.6}><path d="M4 11c0-3 3.600-5 8-5s8 2 8 5-3.600 5-8 5h-2M13 12.500L9.500 16l3.500 3.500" /></Line>;
+export const Folder = () => <Solid><path d="M3 5h7l2.3 2.5H21v11H3z" /><path d="M3 11h18" stroke="#29245b" strokeWidth="2" /></Solid>;
 
 // Shift Wars.
 export const Reload = () => <Line w={3.2}><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4v5.400h-5.400" /></Line>;
@@ -41,6 +42,7 @@ export function PowerIcon({ kind }) {
 // One picture for each mode.
 export function ModeIcon({ kind }) {
   switch (kind) {
+    case 'inbox': return <Folder />;
     case 'race': return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.500v19" stroke="#fff" strokeWidth="2.800" strokeLinecap="round" /><path d="M6.500 3.500h14l-3 4.750 3 4.750h-14z" fill="#fff" /><path d="M6.500 3.500h3.500v3.200H6.500zM13.500 3.500H17v3.200h-3.500zM10 6.700h3.500v3.200H10zM6.500 9.900h3.500V13H6.500zM13.500 9.900H17V13h-3.500z" fill="var(--ink)" /></svg>;
     case 'says': return <Solid><path d="M3 9.500h4L16.500 4v16L7 14.500H3z" /><path d="M7 15l1.500 5.500h3L10.300 16z" /><path d="M19 8.500a5 5 0 0 1 0 7" fill="none" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" /></Solid>;
     case 'floor': return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="3" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="12.900" y="3" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="2.500" y="13.200" width="8.600" height="8.600" rx="2" fill="#fff" /><rect x="14" y="14.600" width="8" height="8" rx="2" fill="#fff" opacity=".75" transform="rotate(18 18 18.600)" /></svg>;
